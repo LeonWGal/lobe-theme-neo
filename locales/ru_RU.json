@@ -157,10 +157,26 @@
     "changed": "Промпт изменился, пока открыт предпросмотр. Закройте окно и повторите.",
     "undo": "Отменить изменение промпта",
     "loadError": "Не удалось загрузить теги. Повторите попытку.",
+    "searchPlaceholder": "Поиск тегов...",
+    "searchMatches": "Показано {{shown}} из {{total}}",
+    "noMatches": "Подходящие теги не найдены",
+    "source": "Источник",
+    "bothSources": "Оба",
+    "volume": "Объём",
+    "volumeAll": "Все",
+    "volumeCustom": "{{count}}+",
+    "nsfw": "NSFW",
+    "tagsCount": "{{count}} тегов",
+    "coreTag": "Базовый / Мета",
+    "postsCount": "{{formatted}} постов",
     "workbench": {
       "styles": "Стили",
       "picker": "Подбор тегов",
       "booruLite": "Booru Tags Lite",
+      "booruStudio": "Booru Gacha",
+      "builtIn": "Встроенные",
+      "extensions": "Расширения",
+      "toggleExtension": "Переключить {{name}}",
       "tipoPrompt": "TIPO промпт",
       "settings": "Настройки",
       "hideSettings": "Скрыть настройки"
@@ -286,6 +302,7 @@
       "experimental": "Экспериментальные функции",
       "extraNetworkSidebar": "Панель «Дополнительные модели»",
       "layout": "Настройки макета",
+      "promptPicker": "Подбор тегов",
       "promptTextarea": "Поле ввода промпта",
       "quickSettingSidebar": "Панель быстрых настроек (Quicksettings)",
       "theme": "Настройки темы",
@@ -531,6 +548,22 @@
     "hideTipoPrompt": {
       "title": "Скрыть окна и кнопку TIPO",
       "desc": "Скрывать поля промпта TIPO (теги/естественный язык) и кнопку «Создать промпт»."
+    },
+    "promptPickerSource": {
+      "title": "Источник тегов",
+      "desc": "Выберите словарь для подбора тегов: Danbooru, Gelbooru или оба вместе."
+    },
+    "promptPickerMinPosts": {
+      "title": "Минимальная частота тегов",
+      "desc": "Минимальное число постов для показа тега в подборе (меньше значение — больше тегов; 0 — весь каталог). Базовые теги качества и мета-теги доступны всегда."
+    },
+    "promptPickerMaxPerGroup": {
+      "title": "Лимит тегов в группе",
+      "desc": "Максимум тегов в одной подкатегории, отсортированных по популярности (0 — без ограничения)."
+    },
+    "promptPickerNsfw": {
+      "title": "Показывать NSFW",
+      "desc": "Включать 18+ категории и NSFW-теги в подборе тегов."
     }
   },
   "share": "Поделиться",

@@ -434,50 +434,138 @@ export default (token: Theme) => css`
     }
   }
 
-  /* —— booru-tags-gacha (Booru Tags Lite skin) —— */
+  /* —— booru-tags-gacha (Parameters Booru Tags Gacha & Workbench Booru Tags Lite) —— */
+  .booru-gacha-main,
+  .booru-gacha-lite,
   .booru-gacha-container {
     margin: 0 !important;
     color: var(--lobe-text, ${token.colorText}) !important;
+    container-type: inline-size;
 
-    .gacha-status-bar,
-    .gacha-stats-banner,
-    .gacha-hero,
-    .gacha-footer,
-    .gacha-preview-col,
-    .gacha-gallery-col,
-    .gacha-gallery-grid,
-    [id^='booru_gacha_gallery_'],
-    .gacha-card-actions-row,
-    hr {
-      display: none !important;
-    }
-
-    .sd-ar-panel-compact {
-      margin: 0 !important;
-      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
-      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
-      background: var(--lobe-surface, ${token.colorBgContainer}) !important;
-    }
-
-    .gacha-card,
-    .gacha-section,
-    .gacha-panel {
+    .gradio-group {
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
       border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
       background: ${token.colorFillQuaternary} !important;
       padding: 8px 10px !important;
     }
 
-    .gacha-chip,
-    .gacha-tag-chip {
+    .gradio-row,
+    .gradio-column {
+      gap: 6px !important;
+      min-width: 0 !important;
+    }
+
+    .gradio-accordion,
+    details.accordion {
+      margin: 4px 0 !important;
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
-      border-radius: ${token.borderRadiusSM}px !important;
-      background: var(--lobe-field, ${token.colorBgElevated}) !important;
-      color: var(--lobe-text, ${token.colorText}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: ${token.colorFillQuaternary} !important;
+    }
+
+    button.gradio-button {
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px) !important;
+      min-height: 32px !important;
+      box-shadow: none !important;
     }
 
     button.primary {
-      border-radius: ${token.borderRadius}px !important;
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px) !important;
+    }
+
+    input[type='number'] {
+      font-variant-numeric: tabular-nums !important;
+    }
+
+    .gacha-auto-hint,
+    .gacha-status-bar,
+    .gacha-stats-banner,
+    .gacha-tag-chips-wrap {
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: var(--lobe-field, ${token.colorFillQuaternary}) !important;
+      color: var(--lobe-text, ${token.colorText}) !important;
+      box-shadow: none !important;
+    }
+
+    .gacha-auto-hint {
+      padding: 8px 10px !important;
+      font-size: 12px !important;
+      line-height: 1.45 !important;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary}) !important;
+
+      code {
+        padding: 1px 5px !important;
+        border-radius: ${token.borderRadiusSM}px !important;
+        border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+        background: var(--lobe-surface, ${token.colorBgContainer}) !important;
+        color: var(--lobe-accent-text, ${token.colorPrimaryText}) !important;
+        font-family: ${token.fontFamilyCode} !important;
+        font-size: 11.5px !important;
+      }
+    }
+
+    .gacha-meta-pill {
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: 9999px !important;
+      background: var(--lobe-surface, ${token.colorBgContainer}) !important;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary}) !important;
+      font-variant-numeric: tabular-nums !important;
+    }
+
+    .gacha-post-link {
+      color: var(--lobe-accent-text, ${token.colorLink}) !important;
+    }
+
+    .gacha-actions-panel,
+    .gacha-autogacha-controls-row,
+    .gacha-placeholder-bar,
+    .gacha-lite-config-row,
+    .gacha-lite-tags-row,
+    .gacha-lite-auto-row {
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: var(--lobe-field, ${token.colorFillQuaternary}) !important;
+      padding: 8px !important;
+    }
+
+    .gacha-chip,
+    .gacha-tag-chip {
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px) !important;
+      font-size: 11.5px !important;
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease,
+        transform 0.1s ease !important;
+    }
+
+    .gacha-preview-image,
+    [id^='booru_gacha_gallery_'] {
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: var(--lobe-field, ${token.colorBgElevated}) !important;
+      height: 300px !important;
+      min-height: 300px !important;
+      max-height: 300px !important;
+    }
+
+    [id^='booru_gacha_gallery_'] .thumbnail-item,
+    [id^='booru_gacha_gallery_'] .gallery-item,
+    [id^='booru_gacha_gallery_'] button.thumbnail-item,
+    [id^='booru_gacha_gallery_'] button {
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px) !important;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      background: var(--lobe-surface, ${token.colorBgContainer}) !important;
+
+      &:hover {
+        border-color: var(--lobe-accent-text, ${token.colorPrimary}) !important;
+        box-shadow: 0 4px 12px rgb(0 0 0 / 16%) !important;
+      }
+
+      &.selected {
+        border: 2px solid var(--lobe-accent-text, ${token.colorPrimary}) !important;
+        box-shadow: 0 0 0 2px ${token.colorPrimaryBg} !important;
+      }
     }
 
     .gradio-tabs > .tab-nav {
@@ -485,9 +573,23 @@ export default (token: Theme) => css`
       gap: 4px !important;
     }
 
-    .gradio-row,
-    .gradio-column {
-      gap: 6px !important;
+    @container (max-width: 560px) {
+      .gacha-preview-gallery-row {
+        flex-direction: column !important;
+      }
+
+      .gacha-preview-col,
+      .gacha-gallery-col {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      .gacha-preview-image,
+      [id^='booru_gacha_gallery_'] {
+        height: 230px !important;
+        min-height: 230px !important;
+        max-height: 230px !important;
+      }
     }
   }
 

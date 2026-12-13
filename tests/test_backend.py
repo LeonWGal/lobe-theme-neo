@@ -132,6 +132,94 @@ class BackendTests(unittest.TestCase):
         locale.EXTENSION_FOLDER = self.folder
         self.assertEqual(locale.LobeLocale().get_language_file("ru_RU"), {"cancel": "Отмена"})
 
+    def test_prompt_picker_settings_validation(self):
+        from scripts.lib.validation import validate_settings
+        valid = {
+            "promptPickerSource": "both",
+            "promptPickerMinPosts": 5000,
+            "promptPickerMaxPerGroup": 200,
+            "promptPickerNsfw": False,
+        }
+        self.assertEqual(validate_settings(valid), valid)
+        for bad in [
+            {"promptPickerSource": "e621"},
+            {"promptPickerMinPosts": -1},
+            {"promptPickerMaxPerGroup": 2000},
+            {"promptPickerNsfw": "yes"},
+        ]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                validate_settings(bad)
+
+    def test_prompt_filtering_by_source_volume_and_nsfw(self):
+        prompt_mod = load_module("prompt")
+        sample_path = self.folder / "prompt.json"
+        sample_path.write_text(json.dumps({
+            "quality": {
+                "name": "Quality",
+                "children": {
+                    "core": {
+                        "name": "Core",
+                        "children": {
+                            "masterpiece": {"name": "masterpiece", "c": 5, "d": 0, "g": 0, "core": True},
+                        },
+                    },
+                },
+            },
+            "subject": {
+                "name": "Subject",
+                "children": {
+                    "counts": {
+                        "name": "Counts",
+                        "children": {
+                            "1girl": {"name": "1girl", "c": 0, "d": 8000000, "g": 9000000},
+                            "sole female": {"name": "sole female", "c": 0, "d": 0, "g": 3900000},
+                            "rare tag": {"name": "rare tag", "c": 0, "d": 500, "g": 500},
+                        },
+                    },
+                },
+            },
+            "nsfw": {
+                "name": "NSFW",
+                "nsfw": True,
+                "children": {
+                    "acts": {
+                        "name": "Acts",
+                        "nsfw": True,
+                        "children": {
+                            "blowjob": {"name": "blowjob", "c": 0, "d": 0, "g": 180000, "nsfw": True},
+                        },
+                    },
+                },
+            },
+        }), encoding="utf-8")
+
+        prompt_mod.PACKAGE_FILENAME = sample_path
+        lp = prompt_mod.LobePrompt()
+
+        db_res = lp.filter_prompt(source="danbooru", min_posts=10000, max_per_group=10, nsfw=False)
+        self.assertNotIn("nsfw", db_res)
+        self.assertEqual(list(db_res["subject"]["children"]["counts"]["children"].keys()), ["1girl"])
+        self.assertIn("masterpiece", db_res["quality"]["children"]["core"]["children"])
+
+        gb_res = lp.filter_prompt(source="gelbooru", min_posts=10000, max_per_group=1, nsfw=True)
+        self.assertEqual(list(gb_res["subject"]["children"]["counts"]["children"].keys()), ["1girl"])
+        self.assertIn("nsfw", gb_res)
+
+        both_all = lp.filter_prompt(source="both", min_posts=100, max_per_group=0, nsfw=True)
+        self.assertEqual(
+            list(both_all["subject"]["children"]["counts"]["children"].keys()),
+            ["1girl", "sole female", "rare tag"],
+        )
+
+    def test_prompt_legacy_passthrough(self):
+        prompt_mod = load_module("prompt")
+        sample_path = self.folder / "legacy.json"
+        legacy = {"color": {"name": "Color", "langName": "颜色", "children": {"pal": {"name": "Pal", "langName": "板", "children": {"red": {"name": "red", "langName": "红"}}}}}}
+        sample_path.write_text(json.dumps(legacy), encoding="utf-8")
+        prompt_mod.PACKAGE_FILENAME = sample_path
+        lp = prompt_mod.LobePrompt()
+        self.assertEqual(lp.filter_prompt(source="gelbooru", min_posts=50000, nsfw=False), legacy)
+
 
 if __name__ == "__main__":
     unittest.main()

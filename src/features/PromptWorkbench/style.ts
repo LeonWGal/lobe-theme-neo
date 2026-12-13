@@ -11,22 +11,15 @@ export const useStyles = createStyles(({ css, token }) => ({
     border: 1px solid ${token.colorBorderSecondary};
     background: ${token.colorBgLayout};
 
-    & > .gradio-accordion:not([id$='_tipo_accordion']) > .label-wrap,
-    & > .input-accordion:not([id$='_tipo_accordion']) > .label-wrap,
-    & > details.accordion:not([id$='_tipo_accordion']) > summary,
+    & > .gradio-accordion > .label-wrap,
+    & > .input-accordion > .label-wrap,
+    & > details.accordion > summary,
     & > #sddp-dynamic-prompting > .gradio-accordion > .label-wrap,
     & > #sddp-dynamic-prompting > details.accordion > summary,
-    & > .booru-gacha-container > .gradio-accordion > .label-wrap,
-    & > .booru-gacha-container > details.accordion > summary {
+    & > .booru-gacha-lite > .label-wrap,
+    & > .booru-gacha-lite > .gradio-accordion > .label-wrap,
+    & > .booru-gacha-lite > details.accordion > summary {
       display: none !important;
-    }
-
-    & > [id$='_tipo_accordion'] > .label-wrap {
-      padding: 6px 10px !important;
-      margin-bottom: 8px !important;
-      border-radius: ${token.borderRadius}px !important;
-      border: 1px solid ${token.colorBorderSecondary} !important;
-      background: ${token.colorFillQuaternary} !important;
     }
 
     & > .gradio-accordion,
@@ -35,10 +28,9 @@ export const useStyles = createStyles(({ css, token }) => ({
     & > [id$='_tipo_accordion'],
     & > #sddp-dynamic-prompting > .gradio-accordion,
     & > #sddp-dynamic-prompting > details.accordion,
-    & > .booru-gacha-container,
-    & > .booru-gacha-container > .gradio-accordion,
-    & > .booru-gacha-container > details.accordion,
-    & > .booru-gacha-container .sd-ar-panel-compact {
+    & > .booru-gacha-lite,
+    & > .booru-gacha-lite > .gradio-accordion,
+    & > .booru-gacha-lite > details.accordion {
       border: 0 !important;
       padding: 0 !important;
       margin: 0 !important;
@@ -49,7 +41,7 @@ export const useStyles = createStyles(({ css, token }) => ({
     & .gradio-accordion,
     & .input-accordion,
     & #sddp-dynamic-prompting,
-    & .booru-gacha-container {
+    & .booru-gacha-lite {
       margin: 0 !important;
     }
 
@@ -84,6 +76,153 @@ export const useStyles = createStyles(({ css, token }) => ({
     gap: 8px;
     padding-top: 6px;
     border-top: 1px solid ${token.colorBorderSecondary};
+  `,
+  capsule: css`
+    display: inline-flex;
+    align-items: stretch;
+    height: 30px;
+    min-height: 30px;
+    border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+    border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+    background: var(--lobe-field, ${token.colorFillTertiary});
+    overflow: hidden;
+    transition:
+      background-color 0.15s ease,
+      border-color 0.15s ease;
+
+    &:hover {
+      border-color: ${token.colorBorder};
+    }
+  `,
+  capsuleActive: css`
+    border-color: ${token.colorPrimaryBorder} !important;
+    background: ${token.colorPrimaryBg};
+
+    &:hover {
+      border-color: ${token.colorPrimaryBorderHover} !important;
+      background: ${token.colorPrimaryBgHover};
+    }
+  `,
+  capsuleEnabled: css`
+    border-color: ${token.colorSuccessBorder};
+    background: ${token.colorSuccessBg};
+
+    &:hover {
+      border-color: ${token.colorSuccessBorderHover};
+      background: ${token.colorSuccessBgHover};
+    }
+  `,
+  capsuleMain: css`
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    height: 100% !important;
+    padding: 0 9px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+    cursor: pointer !important;
+    color: var(--lobe-text-muted, ${token.colorTextSecondary}) !important;
+
+    &:hover {
+      color: var(--lobe-text, ${token.colorText}) !important;
+      background: ${token.colorFillQuaternary} !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lobe-accent-text, ${token.colorPrimary});
+      outline-offset: -2px;
+    }
+  `,
+  capsuleMainActive: css`
+    color: var(--lobe-accent-text, ${token.colorPrimaryText}) !important;
+    font-weight: 600 !important;
+  `,
+  capsuleSwitch: css`
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 100% !important;
+    padding: 0 7px !important;
+    border: 0 !important;
+    border-left: 1px solid ${token.colorBorderSecondary} !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer !important;
+
+    &:hover {
+      background: ${token.colorFillQuaternary} !important;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--lobe-accent-text, ${token.colorPrimary});
+      outline-offset: -2px;
+    }
+  `,
+  capsuleThumb: css`
+    position: absolute;
+    left: 2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 28%);
+    transition: transform 0.16s ease;
+  `,
+  capsuleThumbOn: css`
+    transform: translateX(10px);
+  `,
+  capsuleTrack: css`
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 24px;
+    height: 14px;
+    border-radius: 9999px;
+    background: ${token.colorTextQuaternary};
+    transition: background-color 0.16s ease;
+    flex: none;
+  `,
+  capsuleTrackOn: css`
+    background: ${token.colorSuccess};
+  `,
+  extensionsCluster: css`
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 4px;
+    border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+    background: ${token.colorFillQuaternary};
+    border: 1px dashed ${token.colorBorderSecondary};
+  `,
+  groupBlock: css`
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  `,
+  groupDivider: css`
+    width: 1px;
+    height: 18px;
+    margin-inline: 2px;
+    background: ${token.colorBorderSecondary};
+    flex: none;
+  `,
+  groupTag: css`
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--lobe-text-muted, ${token.colorTextTertiary});
+    padding: 0 4px 0 3px;
+    user-select: none;
   `,
   panelCard: css`
     padding: 8px 10px;

@@ -85,6 +85,7 @@ export function collectWorkspace(tab: HTMLElement, name: WorkspaceTab): Catalog 
     }
   };
   for (const row of direct(parents.prompts)) {
+    if (row.matches('.lobe-workbench-top, .lobe-workbench-bottom, .lobe-workbench-stage')) continue;
     if (row.id === `${name}_prompt_row`) add('prompts', 'positive', row);
     else if (row.id === `${name}_neg_prompt_row`) add('prompts', 'negative', row);
     else if (row.querySelector('[id$="_tipo_accordion"], textarea[data-lobe-tipo-prompt], textarea[placeholder*="for TIPO"]')) {

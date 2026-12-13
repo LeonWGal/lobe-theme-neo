@@ -40,7 +40,7 @@ const foldOthers = (accordion: Element) => {
   try {
     const scope = scopeOf(accordion);
     for (const other of scope.querySelectorAll(ACCORDION)) {
-      if (other === accordion || isNativeScript(other) || scopeOf(other) !== scope || !isShown(other)) continue;
+      if (other === accordion || isNativeScript(other) || other.closest('.lobe-workbench-stage') || scopeOf(other) !== scope || !isShown(other)) continue;
       if ((other as HTMLElement).offsetParent === null) continue; // hidden (another tab, an inactive script)
       if (other.classList.contains('input-accordion')) other.classList.add(FOLDED);
       else labelOf(other)?.click();
@@ -65,7 +65,7 @@ export const startSingleAccordion = () => {
     const label = target?.closest?.('.label-wrap');
     if (!label) return;
     const accordion = label.closest(ACCORDION);
-    if (!accordion || isNativeScript(accordion)) return;
+    if (!accordion || isNativeScript(accordion) || accordion.closest('.lobe-workbench-stage')) return;
 
     const checkbox = target?.closest?.('input[type="checkbox"]') as HTMLInputElement | null;
     if (checkbox) {

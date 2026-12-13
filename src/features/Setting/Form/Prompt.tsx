@@ -1,4 +1,4 @@
-import { Segmented, Switch } from 'antd';
+import { InputNumber, Segmented, Switch } from 'antd';
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -132,13 +132,79 @@ const PromptForm = memo(() => {
     [highlightDisabled, t],
   );
 
+  const picker: SettingItemGroup = useMemo(
+    () => ({
+      children: [
+        {
+          children: (
+            <Segmented
+              options={[
+                { label: 'Danbooru', value: 'danbooru' },
+                { label: 'Gelbooru', value: 'gelbooru' },
+                {
+                  label: t('prompt.bothSources', { defaultValue: 'Both' }),
+                  value: 'both',
+                },
+              ]}
+            />
+          ),
+          desc: t('setting.promptPickerSource.desc', {
+            defaultValue: 'Choose whether Tag Picker uses Danbooru tags, Gelbooru tags, or both combined.',
+          }),
+          label: t('setting.promptPickerSource.title', { defaultValue: 'Tag Source' }),
+          name: 'promptPickerSource',
+        },
+        {
+          children: <InputNumber max={100_000} min={0} precision={0} step={1000} />,
+          desc: t('setting.promptPickerMinPosts.desc', {
+            defaultValue: 'Minimum post count for tags in Tag Picker (lower value = larger catalog; 0 = all). Quality/meta tags stay available.',
+          }),
+          label: t('setting.promptPickerMinPosts.title', { defaultValue: 'Minimum Post Count' }),
+          name: 'promptPickerMinPosts',
+        },
+        {
+          children: <InputNumber max={1000} min={0} precision={0} step={25} />,
+          desc: t('setting.promptPickerMaxPerGroup.desc', {
+            defaultValue: 'Maximum tags displayed per attribute group sorted by popularity (0 = unlimited).',
+          }),
+          label: t('setting.promptPickerMaxPerGroup.title', { defaultValue: 'Max Tags Per Group' }),
+          name: 'promptPickerMaxPerGroup',
+        },
+        {
+          children: <Switch />,
+          desc: t('setting.promptPickerNsfw.desc', {
+            defaultValue: 'Include NSFW categories and explicit tags in Tag Picker.',
+          }),
+          label: t('setting.promptPickerNsfw.title', { defaultValue: 'Show NSFW Tags' }),
+          name: 'promptPickerNsfw',
+          valuePropName: 'checked',
+        },
+      ],
+      title: t('setting.group.promptPicker', { defaultValue: 'Tag Picker' }),
+    }),
+    [t],
+  );
+
   return (
     <Form
       id="theme_settings"
       initialValues={setting}
-      items={[workbench, editor, highlightCategories]}
+      items={[workbench, picker, editor, highlightCategories]}
       onFinish={apply}
-      onValuesChange={(changed) => updateDraft(changed)}
+      onValuesChange={(changed) => {
+        const { promptPickerMaxPerGroup, promptPickerMinPosts, ...rest } = changed;
+        const next = { ...rest } as Record<string, unknown>;
+        if (typeof promptPickerMinPosts === 'number' && Number.isInteger(promptPickerMinPosts)) {
+          next.promptPickerMinPosts = promptPickerMinPosts;
+        }
+        if (
+          typeof promptPickerMaxPerGroup === 'number' &&
+          Number.isInteger(promptPickerMaxPerGroup)
+        ) {
+          next.promptPickerMaxPerGroup = promptPickerMaxPerGroup;
+        }
+        updateDraft(next);
+      }}
       style={{ flex: 1 }}
       variant={'borderless'}
     />

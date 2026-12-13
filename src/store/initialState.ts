@@ -71,6 +71,10 @@ export interface WebuiSetting {
   neutralColor: NeutralColor | undefined;
   primaryColor: PrimaryColor | undefined;
   promptEditor: boolean;
+  promptPickerMaxPerGroup: number;
+  promptPickerMinPosts: number;
+  promptPickerNsfw: boolean;
+  promptPickerSource: 'danbooru' | 'gelbooru' | 'both';
   promptSections: boolean;
   promptTextareaType: 'scroll' | 'resizable';
   resolutionPresetsSD15: boolean;
@@ -157,6 +161,10 @@ export const DEFAULT_SETTING: WebuiSetting = {
   neutralColor: undefined,
   primaryColor: undefined,
   promptEditor: false,
+  promptPickerMaxPerGroup: 150,
+  promptPickerMinPosts: 10_000,
+  promptPickerNsfw: true,
+  promptPickerSource: 'danbooru',
   promptSections: true,
   promptTextareaType: 'resizable',
   resolutionPresetsSD15: false,

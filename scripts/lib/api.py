@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from typing import Optional
 
 from fastapi import FastAPI, Response, Request
 
@@ -62,12 +63,29 @@ class LobeApi:
             return Response(content=self.package.json(), media_type="application/json", status_code=200)
 
         @app.get("/lobe/prompt")
-        async def lobe_prompt_get():
+        async def lobe_prompt_get(
+            source: Optional[str] = None,
+            min_posts: Optional[int] = None,
+            max_per_group: Optional[int] = None,
+            nsfw: Optional[bool] = None,
+        ):
             LobeLog.debug("lobe_prompt_get")
 
             if self.prompt.is_empty():
                 return Response(content=self.prompt.json(), media_type="application/json", status_code=404)
-            return Response(content=self.prompt.json(), media_type="application/json", status_code=200)
+
+            cfg = getattr(self.config, "config", {}) or {}
+            resolved_source = source if source is not None else cfg.get("promptPickerSource", "danbooru")
+            resolved_min_posts = min_posts if min_posts is not None else cfg.get("promptPickerMinPosts", 10000)
+            resolved_max_per_group = max_per_group if max_per_group is not None else cfg.get("promptPickerMaxPerGroup", 150)
+            resolved_nsfw = nsfw if nsfw is not None else cfg.get("promptPickerNsfw", True)
+            payload = self.prompt.filtered_json(
+                source=resolved_source,
+                min_posts=resolved_min_posts,
+                max_per_group=resolved_max_per_group,
+                nsfw=resolved_nsfw,
+            )
+            return Response(content=payload, media_type="application/json", status_code=200)
 
         @app.get("/lobe/locales/{lng}")
         async def lobe_locale_get(lng: str):

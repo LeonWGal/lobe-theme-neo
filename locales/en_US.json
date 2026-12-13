@@ -157,10 +157,26 @@
     "changed": "The prompt changed while this preview was open. Close it and try again.",
     "undo": "Undo prompt change",
     "loadError": "Could not load tags. Try again.",
+    "searchPlaceholder": "Search tags...",
+    "searchMatches": "{{shown}} of {{total}} matches",
+    "noMatches": "No matching tags found",
+    "source": "Source",
+    "bothSources": "Both",
+    "volume": "Volume",
+    "volumeAll": "All",
+    "volumeCustom": "{{count}}+",
+    "nsfw": "NSFW",
+    "tagsCount": "{{count}} tags",
+    "coreTag": "Core / Meta",
+    "postsCount": "{{formatted}} posts",
     "workbench": {
       "styles": "Styles",
       "picker": "Tag Picker",
       "booruLite": "Booru Tags Lite",
+      "booruStudio": "Booru Gacha",
+      "builtIn": "Built-in",
+      "extensions": "Extensions",
+      "toggleExtension": "Toggle {{name}}",
       "tipoPrompt": "TIPO prompt",
       "settings": "Settings",
       "hideSettings": "Hide settings"
@@ -286,6 +302,7 @@
       "experimental": "Experimental Features",
       "extraNetworkSidebar": "Extra Network Sidebar",
       "layout": "Layout Settings",
+      "promptPicker": "Tag Picker",
       "promptTextarea": "Prompt Textbox",
       "quickSettingSidebar": "Quick Setting Sidebar",
       "theme": "Theme Settings",
@@ -531,6 +548,22 @@
     "hideTipoPrompt": {
       "title": "Hide TIPO prompt & button",
       "desc": "Hide TIPO Tag/NL prompt fields and the Generate Prompt button in the prompt area."
+    },
+    "promptPickerSource": {
+      "title": "Tag Source",
+      "desc": "Choose whether Tag Picker uses Danbooru tags, Gelbooru tags, or both combined."
+    },
+    "promptPickerMinPosts": {
+      "title": "Minimum Post Count",
+      "desc": "Minimum post count for tags in Tag Picker (lower value = larger catalog; 0 = all). Quality/meta tags stay available."
+    },
+    "promptPickerMaxPerGroup": {
+      "title": "Max Tags Per Group",
+      "desc": "Maximum tags shown per attribute group sorted by popularity (0 = unlimited)."
+    },
+    "promptPickerNsfw": {
+      "title": "Show NSFW Tags",
+      "desc": "Include NSFW categories and explicit tags in Tag Picker."
     }
   },
   "share": "Share",

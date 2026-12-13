@@ -63,27 +63,46 @@ export const getVersion = async (): Promise<string> => {
   }
 };
 
-interface PromptData {
+export interface PromptTag {
+  c?: number;
+  core?: boolean;
+  count?: number;
+  langName?: string;
+  name: string;
+}
+
+export interface PromptData {
   [key: string]: {
     children: {
       [key: string]: {
         children: {
-          [key: string]: {
-            langName: string;
-            name: string;
-          };
+          [key: string]: PromptTag;
         };
-        langName: string;
+        langName?: string;
         name: string;
       };
     };
-    langName: string;
+    langName?: string;
     name: string;
   };
 }
 
-export const getPrompt = async (): Promise<PromptData> => {
-  return (await requestJson('/lobe/prompt')) as PromptData;
+export interface PromptPickerQuery {
+  maxPerGroup?: number;
+  minPosts?: number;
+  nsfw?: boolean;
+  source?: 'danbooru' | 'gelbooru' | 'both';
+}
+
+export const getPrompt = async (query?: PromptPickerQuery): Promise<PromptData> => {
+  if (!query) return (await requestJson('/lobe/prompt')) as PromptData;
+  const search = new URLSearchParams();
+  if (query.source) search.set('source', query.source);
+  if (typeof query.minPosts === 'number') search.set('min_posts', String(query.minPosts));
+  if (typeof query.maxPerGroup === 'number') search.set('max_per_group', String(query.maxPerGroup));
+  if (typeof query.nsfw === 'boolean') search.set('nsfw', String(query.nsfw));
+  const qs = search.toString();
+  return (await requestJson(qs ? `/lobe/prompt?${qs}` : '/lobe/prompt')) as PromptData;
 };
 
 export const getLocaleOptions = async (): Promise<SelectProps['options']> => {

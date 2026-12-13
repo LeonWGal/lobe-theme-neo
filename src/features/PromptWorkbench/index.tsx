@@ -8,7 +8,7 @@ import {
   Tags,
   Wand2,
 } from 'lucide-react';
-import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
@@ -135,10 +135,104 @@ interface Availability {
   dynamicEnabled: boolean;
   gacha: boolean;
   gachaEnabled: boolean;
+  gachaToggle: boolean;
   styles: boolean;
   tipo: boolean;
   tipoEnabled: boolean;
   tipoPrompt: boolean;
+}
+
+type ExtensionKey = 'dynamic' | 'tipo' | 'gacha';
+
+function findExtensionEl(
+  tabRoot: ParentNode,
+  slot: HTMLElement | null,
+  tab: GenTab,
+  kind: ExtensionKey,
+): HTMLElement | null {
+  if (kind === 'dynamic') {
+    return (
+      slot?.querySelector<HTMLElement>('#sddp-dynamic-prompting') ||
+      tabRoot.querySelector<HTMLElement>('#sddp-dynamic-prompting')
+    );
+  }
+  if (kind === 'tipo') {
+    return (
+      slot?.querySelector<HTMLElement>(`#${tab}_tipo_accordion`) ||
+      tabRoot.querySelector<HTMLElement>(`#${tab}_tipo_accordion`)
+    );
+  }
+  return (
+    slot?.querySelector<HTMLElement>(`#${tab}_booru_gacha_lite, .booru-gacha-lite`) ||
+    tabRoot.querySelector<HTMLElement>(`#${tab}_booru_gacha_lite, .booru-gacha-lite`)
+  );
+}
+
+function findExtensionCheckboxes(
+  tabRoot: ParentNode,
+  slot: HTMLElement | null,
+  tab: GenTab,
+  kind: ExtensionKey,
+): { backing: HTMLInputElement | null; control: HTMLInputElement | null } {
+  const el = findExtensionEl(tabRoot, slot, tab, kind);
+  if (kind === 'dynamic') {
+    const control = el?.querySelector<HTMLInputElement>('#sddp-dynamic-prompts-enabled input[type="checkbox"]') ?? null;
+    return { backing: null, control };
+  }
+  if (kind === 'tipo') {
+    const visible = el?.querySelector<HTMLInputElement>(
+      `#${tab}_tipo_enabled input[type="checkbox"], .label-wrap input[type="checkbox"], summary input[type="checkbox"]`,
+    ) ?? null;
+    const backing = tabRoot.querySelector<HTMLInputElement>(`#${tab}_tipo_accordion-checkbox input[type="checkbox"]`);
+    return { backing, control: visible || backing };
+  }
+  const visible =
+    el?.querySelector<HTMLInputElement>(
+      `#${tab}_booru_gacha_lite_enabled input[type="checkbox"], .label-wrap input[type="checkbox"], summary input[type="checkbox"]`,
+    ) ?? null;
+  const backing = tabRoot.querySelector<HTMLInputElement>(`#${tab}_booru_gacha_lite-checkbox input[type="checkbox"]`);
+  const fallbackBodyBox =
+    el?.querySelector<HTMLInputElement>('.gacha-autogacha-controls-row input[type="checkbox"]') ?? null;
+  return { backing, control: visible || backing || fallbackBodyBox };
+}
+
+function ensureSlotAccordionOpen(
+  slot: HTMLDivElement | null,
+  selector: string,
+  checkbox?: HTMLInputElement | null,
+) {
+  if (!slot) return;
+  slot.classList.remove('lobe-folded');
+  slot.querySelectorAll<HTMLElement>('.lobe-folded').forEach((node) => node.classList.remove('lobe-folded'));
+
+  const wrap = slot.querySelector<HTMLElement>(selector);
+  if (!wrap) return;
+  const details = wrap.closest('details');
+  if (details) {
+    if (!details.open) details.open = true;
+    return;
+  }
+
+  const accordion = wrap.closest<HTMLElement>('.input-accordion');
+  if (!wrap.classList.contains('open')) {
+    if (accordion && checkbox?.classList.contains('input-accordion-checkbox') && !checkbox.checked) {
+      // Clicking the visible checkbox twice flips InputAccordion into unlinked mode
+      // with zero net change to its enabled state before opening the body.
+      checkbox.click();
+      checkbox.click();
+    }
+    wrap.click();
+  }
+
+  const revealBody = () => {
+    const body = wrap.nextElementSibling;
+    if (body instanceof HTMLElement && body.style.display === 'none') {
+      wrap.classList.add('open');
+      body.style.display = 'block';
+    }
+  };
+  revealBody();
+  queueMicrotask(revealBody);
 }
 
 const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
@@ -170,6 +264,7 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
     dynamicEnabled: false,
     gacha: false,
     gachaEnabled: false,
+    gachaToggle: false,
     styles: false,
     tipo: false,
     tipoEnabled: false,
@@ -186,6 +281,7 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
   const hostsRef = useRef<{ bottom: HTMLDivElement; stage: HTMLDivElement; top: HTMLDivElement } | null>(null);
   const wbLayoutRef = useRef(wbLayout);
   wbLayoutRef.current = wbLayout;
+  const syncRef = useRef<() => void>(() => {});
 
   const updateState = useCallback(
     (updater: (prev: WorkbenchState) => WorkbenchState) => {
@@ -205,12 +301,8 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
         return {
           ...prev,
           open: {
-            dynamic: false,
-            gacha: false,
+            ...DEFAULT_STATE.open,
             [key]: nextOpen,
-            picker: false,
-            styles: false,
-            tipo: false,
           },
         };
       });
@@ -267,9 +359,9 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
 
       const tools = root.querySelector<HTMLElement>(`#${tab}_tools`);
       const stylesRow = root.querySelector<HTMLElement>(`#${tab}_styles_row`);
-      const dynamicEl = tabRoot.querySelector<HTMLElement>('#sddp-dynamic-prompting');
-      const tipoEl = tabRoot.querySelector<HTMLElement>(`#${tab}_tipo_accordion`);
-      const gachaEl = tabRoot.querySelector<HTMLElement>('.booru-gacha-container');
+      const dynamicEl = findExtensionEl(tabRoot, dynamicSlotRef.current, tab, 'dynamic');
+      const tipoEl = findExtensionEl(tabRoot, tipoSlotRef.current, tab, 'tipo');
+      const gachaEl = findExtensionEl(tabRoot, gachaSlotRef.current, tab, 'gacha');
 
       moveNode(tools, toolsSlotRef.current);
       moveNode(stylesRow, stylesSlotRef.current);
@@ -277,25 +369,20 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
       moveNode(tipoEl, tipoSlotRef.current);
       moveNode(gachaEl, gachaSlotRef.current);
 
-      const dynamicCheckbox = dynamicEl?.querySelector<HTMLInputElement>(
-        '#sddp-dynamic-prompts-enabled input[type="checkbox"]',
-      );
-      const tipoCheckbox = tipoEl?.querySelector<HTMLInputElement>(
-        `#${tab}_tipo_enabled input[type="checkbox"], .label-wrap input[type="checkbox"], summary input[type="checkbox"]`,
-      );
-      const gachaCheckbox = gachaEl?.querySelector<HTMLInputElement>(
-        '.gacha-autogacha-controls-row input[type="checkbox"]',
-      );
+      const dynamicBoxes = findExtensionCheckboxes(tabRoot, dynamicSlotRef.current, tab, 'dynamic');
+      const tipoBoxes = findExtensionCheckboxes(tabRoot, tipoSlotRef.current, tab, 'tipo');
+      const gachaBoxes = findExtensionCheckboxes(tabRoot, gachaSlotRef.current, tab, 'gacha');
 
       const tipoPromptEls = findTipoPromptElements(container);
       const next: Availability = {
         dynamic: Boolean(dynamicEl),
-        dynamicEnabled: Boolean(dynamicCheckbox?.checked),
+        dynamicEnabled: Boolean(dynamicBoxes.control?.checked),
         gacha: Boolean(gachaEl),
-        gachaEnabled: Boolean(gachaCheckbox?.checked),
+        gachaEnabled: Boolean(gachaBoxes.control?.checked),
+        gachaToggle: Boolean(gachaBoxes.control),
         styles: Boolean(stylesRow),
         tipo: Boolean(tipoEl),
-        tipoEnabled: Boolean(tipoCheckbox?.checked),
+        tipoEnabled: Boolean(tipoBoxes.control?.checked),
         tipoPrompt: tipoPromptEls.length > 0,
       };
       setAvail((prev) =>
@@ -303,6 +390,7 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
         prev.dynamicEnabled === next.dynamicEnabled &&
         prev.gacha === next.gacha &&
         prev.gachaEnabled === next.gachaEnabled &&
+        prev.gachaToggle === next.gachaToggle &&
         prev.styles === next.styles &&
         prev.tipo === next.tipo &&
         prev.tipoEnabled === next.tipoEnabled &&
@@ -311,6 +399,7 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
           : next,
       );
     };
+    syncRef.current = sync;
 
     const observer = new MutationObserver((mutations) => {
       if (frame) return;
@@ -365,17 +454,11 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
     }
   }, [hosts, tab, wbLayout]);
 
-  // Re-attach moved nodes when refs become ready after portal render
-  useEffect(() => {
+  // Re-attach moved nodes synchronously before paint when refs become ready
+  useLayoutEffect(() => {
     if (!hosts) return;
-    const root = (typeof gradioApp === 'function' ? gradioApp() : null) || document;
-    const tabRoot = root.querySelector<HTMLElement>(`#tab_${tab}`) || root;
-    moveNode(root.querySelector<HTMLElement>(`#${tab}_tools`), toolsSlotRef.current);
-    moveNode(root.querySelector<HTMLElement>(`#${tab}_styles_row`), stylesSlotRef.current);
-    moveNode(tabRoot.querySelector<HTMLElement>('#sddp-dynamic-prompting'), dynamicSlotRef.current);
-    moveNode(tabRoot.querySelector<HTMLElement>(`#${tab}_tipo_accordion`), tipoSlotRef.current);
-    moveNode(tabRoot.querySelector<HTMLElement>('.booru-gacha-container'), gachaSlotRef.current);
-  }, [hosts, moveNode, tab]);
+    syncRef.current();
+  }, [hosts, state.open.dynamic, state.open.gacha, state.open.tipo, tab]);
 
   // Toggle visibility of TIPO prompt boxes and Generate Prompt button
   useEffect(() => {
@@ -394,68 +477,108 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
     };
   }, [hideTipoPrompt, hosts, avail.tipoPrompt, tab]);
 
-  // Auto-open Gradio's inner accordion when Dynamic Prompts / TIPO / Booru Tags Lite pill is opened
+  // Auto-open Gradio's inner accordion whenever Dynamic Prompts / TIPO / Booru Gacha panel is open
   useEffect(() => {
-    const slots: Array<[boolean, HTMLDivElement | null, string]> = [
-      [state.open.dynamic, dynamicSlotRef.current, '#sddp-dynamic-prompting .label-wrap, #sddp-dynamic-prompting summary'],
-      [state.open.tipo, tipoSlotRef.current, '.label-wrap, summary'],
-      [state.open.gacha, gachaSlotRef.current, '.label-wrap, summary'],
-    ];
-    for (const [isOpen, slot, selector] of slots) {
-      if (!isOpen || !slot) continue;
-      const wrap = slot.querySelector<HTMLElement>(selector);
-      if (!wrap) continue;
-      const details = wrap.closest('details');
-      if (details) {
-        if (!details.open) details.open = true;
-      } else if (!wrap.classList.contains('open')) {
-        wrap.click();
-      }
+    if (!hosts) return;
+    const root = (typeof gradioApp === 'function' ? gradioApp() : null) || document;
+    const tabRoot = root.querySelector<HTMLElement>(`#tab_${tab}`) || root;
+    if (avail.dynamic && state.open.dynamic) {
+      ensureSlotAccordionOpen(
+        dynamicSlotRef.current,
+        '#sddp-dynamic-prompting .label-wrap, #sddp-dynamic-prompting summary',
+      );
     }
-  }, [state.open.dynamic, state.open.gacha, state.open.tipo]);
+    if (avail.tipo && state.open.tipo) {
+      const { control } = findExtensionCheckboxes(tabRoot, tipoSlotRef.current, tab, 'tipo');
+      ensureSlotAccordionOpen(tipoSlotRef.current, '.label-wrap, summary', control);
+    }
+    if (avail.gacha && state.open.gacha) {
+      const { control } = findExtensionCheckboxes(tabRoot, gachaSlotRef.current, tab, 'gacha');
+      ensureSlotAccordionOpen(gachaSlotRef.current, '.label-wrap, summary', control);
+    }
+  }, [
+    avail.dynamic,
+    avail.gacha,
+    avail.tipo,
+    hosts,
+    state.open.dynamic,
+    state.open.gacha,
+    state.open.tipo,
+    tab,
+  ]);
 
-  // Listen to Dynamic Prompts, TIPO, and Booru Tags Lite enabled checkbox changes
+  const toggleExtension = useCallback(
+    (kind: ExtensionKey) => {
+      const root = (typeof gradioApp === 'function' ? gradioApp() : null) || document;
+      const tabRoot = root.querySelector<HTMLElement>(`#tab_${tab}`) || root;
+      const slot =
+        kind === 'dynamic'
+          ? dynamicSlotRef.current
+          : kind === 'tipo'
+            ? tipoSlotRef.current
+            : gachaSlotRef.current;
+      const { backing, control } = findExtensionCheckboxes(tabRoot, slot, tab, kind);
+      if (!control) return;
+
+      const nextChecked = !control.checked;
+      if (control.classList.contains('input-accordion-checkbox') || backing !== control) {
+        // Clicking the native checkbox toggles InputAccordion without expanding the accordion
+        // or tripping single-accordion handlers; backing checkbox updates via Gradio/inputAccordion.
+        control.click();
+      } else {
+        control.checked = nextChecked;
+        control.dispatchEvent(new Event('input', { bubbles: true }));
+        control.dispatchEvent(new Event('change', { bubbles: true }));
+        (window as Window & { updateInput?: (el: HTMLElement) => void }).updateInput?.(control);
+      }
+
+      const finalChecked = Boolean(control.checked);
+      setAvail((prev) => {
+        if (kind === 'dynamic') return { ...prev, dynamicEnabled: finalChecked };
+        if (kind === 'tipo') return { ...prev, tipoEnabled: finalChecked };
+        return { ...prev, gachaEnabled: finalChecked };
+      });
+    },
+    [tab],
+  );
+
+  // Listen to Dynamic Prompts, TIPO, and Booru Gacha enabled checkbox changes
   useEffect(() => {
-    const dynSlot = dynamicSlotRef.current;
-    const tipoSlot = tipoSlotRef.current;
-    const gachaSlot = gachaSlotRef.current;
-    const onDynamicChange = (e: Event) => {
+    const root = (typeof gradioApp === 'function' ? gradioApp() : null) || document;
+    const tabRoot = root.querySelector<HTMLElement>(`#tab_${tab}`) || root;
+    const onCheckboxSync = (e: Event) => {
       const target = e.target;
-      if (
-        target instanceof HTMLInputElement &&
-        target.type === 'checkbox' &&
-        target.closest('#sddp-dynamic-prompts-enabled')
-      ) {
-        setAvail((prev) => ({ ...prev, dynamicEnabled: target.checked }));
+      if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') return;
+      if (target.closest('#sddp-dynamic-prompts-enabled')) {
+        setAvail((prev) => (prev.dynamicEnabled === target.checked ? prev : { ...prev, dynamicEnabled: target.checked }));
+        return;
       }
-    };
-    const onTipoChange = (e: Event) => {
-      const target = e.target;
       if (
-        target instanceof HTMLInputElement &&
-        target.type === 'checkbox' &&
-        (target.closest(`#${tab}_tipo_enabled`) || target.closest('.label-wrap') || target.closest('summary'))
+        target.closest(`#${tab}_tipo_accordion`) ||
+        target.closest(`#${tab}_tipo_accordion-checkbox`) ||
+        target.closest(`#${tab}_tipo_enabled`)
       ) {
-        setAvail((prev) => ({ ...prev, tipoEnabled: target.checked }));
+        const { control } = findExtensionCheckboxes(tabRoot, tipoSlotRef.current, tab, 'tipo');
+        const next = Boolean((control ?? target).checked);
+        setAvail((prev) => (prev.tipoEnabled === next ? prev : { ...prev, tipoEnabled: next }));
+        return;
       }
-    };
-    const onGachaChange = (e: Event) => {
-      const target = e.target;
       if (
-        target instanceof HTMLInputElement &&
-        target.type === 'checkbox' &&
+        target.closest(`#${tab}_booru_gacha_lite`) ||
+        target.closest(`#${tab}_booru_gacha_lite-checkbox`) ||
+        target.closest('.booru-gacha-lite') ||
         target.closest('.gacha-autogacha-controls-row')
       ) {
-        setAvail((prev) => ({ ...prev, gachaEnabled: target.checked }));
+        const { control } = findExtensionCheckboxes(tabRoot, gachaSlotRef.current, tab, 'gacha');
+        const next = Boolean((control ?? target).checked);
+        setAvail((prev) => (prev.gachaEnabled === next ? prev : { ...prev, gachaEnabled: next }));
       }
     };
-    dynSlot?.addEventListener('change', onDynamicChange);
-    tipoSlot?.addEventListener('change', onTipoChange);
-    gachaSlot?.addEventListener('change', onGachaChange);
+    tabRoot.addEventListener('change', onCheckboxSync);
+    tabRoot.addEventListener('input', onCheckboxSync);
     return () => {
-      dynSlot?.removeEventListener('change', onDynamicChange);
-      tipoSlot?.removeEventListener('change', onTipoChange);
-      gachaSlot?.removeEventListener('change', onGachaChange);
+      tabRoot.removeEventListener('change', onCheckboxSync);
+      tabRoot.removeEventListener('input', onCheckboxSync);
     };
   }, [hosts, tab]);
 
@@ -489,87 +612,168 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
     </div>
   );
 
+  const hasExtensions = avail.dynamic || avail.tipo || avail.gacha || avail.tipoPrompt;
+
+  const renderExtensionCapsule = ({
+    enabled,
+    hasToggle = true,
+    icon,
+    key,
+    label,
+    open,
+  }: {
+    enabled: boolean;
+    hasToggle?: boolean;
+    icon: typeof Wand2;
+    key: ExtensionKey;
+    label: string;
+    open: boolean;
+  }) => {
+    const Icon = icon;
+    return (
+      <div
+        className={cx(
+          styles.capsule,
+          enabled && styles.capsuleEnabled,
+          open && styles.capsuleActive,
+        )}
+        key={key}
+      >
+        <button
+          aria-expanded={open}
+          className={cx(styles.capsuleMain, open && styles.capsuleMainActive)}
+          onClick={() => togglePanel(key)}
+          type="button"
+        >
+          <Icon className={styles.pillIcon} size={13} />
+          <span>{label}</span>
+          {open ? (
+            <ChevronDown className={styles.pillChevron} size={13} />
+          ) : (
+            <ChevronRight className={styles.pillChevron} size={13} />
+          )}
+        </button>
+        {hasToggle && (
+          <button
+            aria-checked={enabled}
+            aria-label={t('prompt.workbench.toggleExtension', {
+              defaultValue: 'Toggle {{name}}',
+              name: label,
+            })}
+            className={styles.capsuleSwitch}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleExtension(key);
+            }}
+            role="switch"
+            title={t('prompt.workbench.toggleExtension', {
+              defaultValue: 'Toggle {{name}}',
+              name: label,
+            })}
+            type="button"
+          >
+            <span className={cx(styles.capsuleTrack, enabled && styles.capsuleTrackOn)}>
+              <span className={cx(styles.capsuleThumb, enabled && styles.capsuleThumbOn)} />
+            </span>
+          </button>
+        )}
+      </div>
+    );
+  };
+
   const bottomContent = (
     <div className={styles.bottomWrap}>
       <div className={styles.pillBar}>
-        {avail.styles && (
-          <button
-            className={cx(styles.pill, state.open.styles && styles.pillActive)}
-            onClick={() => togglePanel('styles')}
-            type="button"
-          >
-            <Palette className={styles.pillIcon} size={13} />
-            <span>{t('prompt.workbench.styles', { defaultValue: 'Styles' })}</span>
-            {state.open.styles ? <ChevronDown className={styles.pillChevron} size={13} /> : <ChevronRight className={styles.pillChevron} size={13} />}
-          </button>
-        )}
-        {avail.dynamic && (
-          <button
-            className={cx(
-              styles.pill,
-              avail.dynamicEnabled && styles.pillEnabled,
-              state.open.dynamic && styles.pillActive,
-            )}
-            onClick={() => togglePanel('dynamic')}
-            type="button"
-          >
-            {avail.dynamicEnabled ? <span className={styles.statusDot} /> : <Wand2 className={styles.pillIcon} size={13} />}
-            <span>Dynamic Prompts</span>
-            {state.open.dynamic ? <ChevronDown className={styles.pillChevron} size={13} /> : <ChevronRight className={styles.pillChevron} size={13} />}
-          </button>
-        )}
-        <button
-          className={cx(styles.pill, state.open.picker && styles.pillActive)}
-          onClick={() => togglePanel('picker')}
-          type="button"
+        <div
+          aria-label={t('prompt.workbench.builtIn', { defaultValue: 'Built-in' })}
+          className={styles.groupBlock}
+          role="group"
         >
-          <Tags className={styles.pillIcon} size={13} />
-          <span>{t('prompt.workbench.picker', { defaultValue: 'Tag Picker' })}</span>
-          {state.open.picker ? <ChevronDown className={styles.pillChevron} size={13} /> : <ChevronRight className={styles.pillChevron} size={13} />}
-        </button>
-        {avail.tipo && (
+          {avail.styles && (
+            <button
+              aria-expanded={state.open.styles}
+              className={cx(styles.pill, state.open.styles && styles.pillActive)}
+              onClick={() => togglePanel('styles')}
+              type="button"
+            >
+              <Palette className={styles.pillIcon} size={13} />
+              <span>{t('prompt.workbench.styles', { defaultValue: 'Styles' })}</span>
+              {state.open.styles ? (
+                <ChevronDown className={styles.pillChevron} size={13} />
+              ) : (
+                <ChevronRight className={styles.pillChevron} size={13} />
+              )}
+            </button>
+          )}
           <button
-            className={cx(
-              styles.pill,
-              avail.tipoEnabled && styles.pillEnabled,
-              state.open.tipo && styles.pillActive,
-            )}
-            onClick={() => togglePanel('tipo')}
+            aria-expanded={state.open.picker}
+            className={cx(styles.pill, state.open.picker && styles.pillActive)}
+            onClick={() => togglePanel('picker')}
             type="button"
           >
-            {avail.tipoEnabled ? <span className={styles.statusDot} /> : <Sparkles className={styles.pillIcon} size={13} />}
-            <span>TIPO</span>
-            {state.open.tipo ? <ChevronDown className={styles.pillChevron} size={13} /> : <ChevronRight className={styles.pillChevron} size={13} />}
-          </button>
-        )}
-        {avail.gacha && (
-          <button
-            className={cx(
-              styles.pill,
-              avail.gachaEnabled && styles.pillEnabled,
-              state.open.gacha && styles.pillActive,
+            <Tags className={styles.pillIcon} size={13} />
+            <span>{t('prompt.workbench.picker', { defaultValue: 'Tag Picker' })}</span>
+            {state.open.picker ? (
+              <ChevronDown className={styles.pillChevron} size={13} />
+            ) : (
+              <ChevronRight className={styles.pillChevron} size={13} />
             )}
-            onClick={() => togglePanel('gacha')}
-            type="button"
-          >
-            {avail.gachaEnabled ? <span className={styles.statusDot} /> : <Dices className={styles.pillIcon} size={13} />}
-            <span>{t('prompt.workbench.booruLite', { defaultValue: 'Booru Tags Lite' })}</span>
-            {state.open.gacha ? <ChevronDown className={styles.pillChevron} size={13} /> : <ChevronRight className={styles.pillChevron} size={13} />}
           </button>
+        </div>
+
+        {hasExtensions && (
+          <>
+            <span aria-hidden="true" className={styles.groupDivider} />
+            <div
+              aria-label={t('prompt.workbench.extensions', { defaultValue: 'Extensions' })}
+              className={styles.extensionsCluster}
+              role="group"
+            >
+              <span className={styles.groupTag}>
+                {t('prompt.workbench.extensions', { defaultValue: 'Extensions' })}
+              </span>
+              {avail.dynamic &&
+                renderExtensionCapsule({
+                  enabled: avail.dynamicEnabled,
+                  icon: Wand2,
+                  key: 'dynamic',
+                  label: 'Dynamic Prompts',
+                  open: state.open.dynamic,
+                })}
+              {avail.tipo &&
+                renderExtensionCapsule({
+                  enabled: avail.tipoEnabled,
+                  icon: Sparkles,
+                  key: 'tipo',
+                  label: 'TIPO',
+                  open: state.open.tipo,
+                })}
+              {avail.tipoPrompt && (
+                <button
+                  aria-pressed={!hideTipoPrompt}
+                  className={cx(styles.pill, !hideTipoPrompt && styles.pillEnabled)}
+                  onClick={() => void onSetSetting({ hideTipoPrompt: !hideTipoPrompt })}
+                  type="button"
+                >
+                  <span className={cx(styles.capsuleTrack, !hideTipoPrompt && styles.capsuleTrackOn)}>
+                    <span className={cx(styles.capsuleThumb, !hideTipoPrompt && styles.capsuleThumbOn)} />
+                  </span>
+                  <span>{t('prompt.workbench.tipoPrompt', { defaultValue: 'TIPO prompt' })}</span>
+                </button>
+              )}
+              {avail.gacha &&
+                renderExtensionCapsule({
+                  enabled: avail.gachaEnabled,
+                  hasToggle: avail.gachaToggle,
+                  icon: Dices,
+                  key: 'gacha',
+                  label: t('prompt.workbench.booruLite', { defaultValue: 'Booru Tags Lite' }),
+                  open: state.open.gacha,
+                })}
+            </div>
+          </>
         )}
-        {avail.tipoPrompt && (
-          <button
-            className={cx(
-              styles.pill,
-              !hideTipoPrompt && styles.pillEnabled,
-            )}
-            onClick={() => void onSetSetting({ hideTipoPrompt: !hideTipoPrompt })}
-            type="button"
-          >
-            <span className={cx(styles.toggleDot, !hideTipoPrompt && styles.toggleDotOn)} />
-            <span>{t('prompt.workbench.tipoPrompt', { defaultValue: 'TIPO prompt' })}</span>
-          </button>
-        )}
+
         {isStudioMode && (
           <button
             className={cx(styles.pill, studioParamsOpen && styles.pillActive)}
@@ -578,7 +782,11 @@ const TabWorkbench = memo<{ tab: GenTab }>(({ tab }) => {
             type="button"
           >
             <SlidersHorizontal className={styles.pillIcon} size={13} />
-            <span>{studioParamsOpen ? t('prompt.workbench.hideSettings', { defaultValue: 'Hide settings' }) : t('prompt.workbench.settings', { defaultValue: 'Settings' })}</span>
+            <span>
+              {studioParamsOpen
+                ? t('prompt.workbench.hideSettings', { defaultValue: 'Hide settings' })
+                : t('prompt.workbench.settings', { defaultValue: 'Settings' })}
+            </span>
           </button>
         )}
       </div>

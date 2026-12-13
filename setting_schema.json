@@ -265,6 +265,22 @@
   "promptEditor": {
     "type": "boolean"
   },
+  "promptPickerSource": {
+    "enum": ["danbooru", "gelbooru", "both"]
+  },
+  "promptPickerMinPosts": {
+    "type": "number",
+    "min": 0,
+    "max": 100000
+  },
+  "promptPickerMaxPerGroup": {
+    "type": "number",
+    "min": 0,
+    "max": 1000
+  },
+  "promptPickerNsfw": {
+    "type": "boolean"
+  },
   "promptSections": {
     "type": "boolean"
   },
