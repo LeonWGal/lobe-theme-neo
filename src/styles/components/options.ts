@@ -4,7 +4,7 @@ export default (token: Theme) => css`
   html #lobe-neo-theme-app .gradio-dropdown .wrap:has(> .wrap-inner) input:focus-visible {
     outline: none !important;
   }
-  html #lobe-neo-theme-app .gradio-dropdown:not([id$='_script_container'] *) {
+  html #lobe-neo-theme-app .gradio-dropdown {
     .wrap:has(> .wrap-inner) {
       min-height: 36px;
       padding: 0 !important;
@@ -36,7 +36,7 @@ export default (token: Theme) => css`
     }
   }
 
-  .gradio-dropdown:not([id$='_script_container'] *) {
+  .gradio-dropdown {
     overflow: visible !important;
 
     .wrap,
@@ -146,8 +146,8 @@ export default (token: Theme) => css`
     margin: 0 !important;
   }
 
-  .gradio-dropdown:not([id$='_script_container'] *) ul.options,
-  .gradio-dropdown:not([id$='_script_container'] *) [role='listbox']:not(input):not(select) {
+  .gradio-dropdown ul.options,
+  .gradio-dropdown [role='listbox']:not(input):not(select) {
     /* Gradio only mounts this when open — style it, don't force display forever */
     position: fixed !important;
     z-index: 10000 !important;
@@ -155,7 +155,7 @@ export default (token: Theme) => css`
     min-height: 0 !important;
     height: auto !important;
     max-height: 320px !important;
-    max-width: calc(100vw - 32px) !important;
+    max-width: calc(100vw - 16px) !important;
     overflow-x: hidden !important;
     overflow-y: auto;
     margin: 0 !important;
@@ -218,7 +218,8 @@ export default (token: Theme) => css`
     }
   }
 
-  .gradio-dropdown [data-lobe-menu='true'] {
+  .gradio-dropdown ul.options[data-lobe-menu='true'],
+  .gradio-dropdown [role='listbox'][data-lobe-menu='true']:not(input):not(select) {
     inset: auto !important;
     top: var(--lobe-menu-top) !important;
     bottom: var(--lobe-menu-bottom) !important;
@@ -231,8 +232,8 @@ export default (token: Theme) => css`
   }
 
   /* Maximum specificity override for Forge Neo's style.css */
-  .gradio-dropdown:not([id$='_script_container'] *) ul.options li.item.selected,
-  .gradio-dropdown:not([id$='_script_container'] *) [role='listbox'] [role='option'].selected {
+  .gradio-dropdown ul.options li.item.selected,
+  .gradio-dropdown [role='listbox'] [role='option'].selected {
     color: var(--lobe-accent-text) !important;
     background-color: ${token.colorPrimaryBg} !important;
     font-weight: 600 !important;

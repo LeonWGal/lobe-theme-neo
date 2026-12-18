@@ -103,7 +103,7 @@ export default css`
       }
       #lobe-neo-theme-app :is(.gradio-accordion, .input-accordion) > .label-wrap.open + *,
       #lobe-neo-theme-app details.accordion[open] > summary + * {
-        animation: lobe-accordion-reveal 180ms var(--lobe-motion-out) both;
+        animation: lobe-accordion-reveal 180ms var(--lobe-motion-out) backwards;
       }
       .lobe-settings-body .ant-switch:active:not(:disabled) {
         .ant-switch-handle { scale: 1.12 .94; }

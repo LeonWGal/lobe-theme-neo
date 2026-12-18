@@ -13,6 +13,42 @@ interface MenuState {
   styles: [string, string][];
 }
 
+const createsFixedContainingBlock = (element: HTMLElement) => {
+  const style = window.getComputedStyle(element);
+  const webkitBackdrop = (style as CSSStyleDeclaration & { webkitBackdropFilter?: string })
+    .webkitBackdropFilter;
+  if (
+    (style.transform && style.transform !== 'none') ||
+    (style.translate && style.translate !== 'none') ||
+    (style.scale && style.scale !== 'none') ||
+    (style.rotate && style.rotate !== 'none') ||
+    (style.filter && style.filter !== 'none') ||
+    (style.backdropFilter && style.backdropFilter !== 'none') ||
+    (webkitBackdrop && webkitBackdrop !== 'none') ||
+    (style.perspective && style.perspective !== 'none')
+  ) {
+    return true;
+  }
+  if (/\b(?:layout|paint|strict|content)\b/.test(style.contain || '')) return true;
+  if (
+    /\b(?:transform|translate|scale|rotate|filter|backdrop-filter|perspective)\b/.test(
+      style.willChange || '',
+    )
+  ) {
+    return true;
+  }
+  return false;
+};
+
+const findContainingBlock = (menu: HTMLElement): HTMLElement | null => {
+  let node = menu.parentElement;
+  while (node && node !== document.documentElement && node !== document.body) {
+    if (createsFixedContainingBlock(node)) return node;
+    node = node.parentElement;
+  }
+  return null;
+};
+
 export const useDropdownMenus = () => {
   useEffect(() => {
     const root = (typeof gradioApp === 'function' ? gradioApp() : null) || document;
@@ -43,9 +79,22 @@ export const useDropdownMenus = () => {
           window.innerWidth,
           window.innerHeight,
         );
+        const cb = findContainingBlock(menu);
+        const cbRect = cb?.getBoundingClientRect();
+        const resolved = cbRect
+          ? {
+              ...placement,
+              bottom:
+                placement.bottom === undefined
+                  ? undefined
+                  : placement.bottom + cbRect.bottom - window.innerHeight,
+              left: placement.left - cbRect.left,
+              top: placement.top === undefined ? undefined : placement.top - cbRect.top,
+            }
+          : placement;
         for (const key of properties) {
           const value =
-            placement[key === 'max-height' ? 'maxHeight' : (key as keyof typeof placement)];
+            resolved[key === 'max-height' ? 'maxHeight' : (key as keyof typeof resolved)];
           menu.style.setProperty(`--lobe-menu-${key}`, value === undefined ? 'auto' : `${value}px`);
         }
       }
@@ -55,7 +104,10 @@ export const useDropdownMenus = () => {
     };
     resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(schedule) : null;
     const attach = (menu: HTMLElement) => {
-      if (menus.has(menu) || menu.closest('[id$="_script_container"]')) return;
+      if (menus.has(menu)) {
+        position();
+        return;
+      }
       const dropdown = menu.closest('.gradio-dropdown');
       const anchor =
         dropdown?.querySelector<HTMLElement>('.wrap-inner')?.closest<HTMLElement>('.wrap') ||
@@ -73,6 +125,7 @@ export const useDropdownMenus = () => {
       menu.dataset.lobeMenu = 'true';
       resizeObserver?.observe(anchor);
       position();
+      schedule();
     };
     const enhance = (node: ParentNode) => {
       if (node instanceof HTMLElement && node.matches(selector)) attach(node);
@@ -87,7 +140,9 @@ export const useDropdownMenus = () => {
       }
       if (removed) schedule();
     });
+    const onFocusIn = () => schedule();
     observer.observe(root, { childList: true, subtree: true });
+    root.addEventListener('focusin', onFocusIn, true);
     window.addEventListener('resize', schedule);
     window.addEventListener('scroll', schedule, true);
     enhance(root);
@@ -95,6 +150,7 @@ export const useDropdownMenus = () => {
       observer.disconnect();
       resizeObserver?.disconnect();
       if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener('focusin', onFocusIn, true);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', schedule, true);
       menus.forEach((state, menu) => restore(menu, state));

@@ -103,8 +103,7 @@ const Index = memo(() => {
     const handleDropdownWrapClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
-      if (target.closest('[id$="_script_container"]')) return;
-      if (target.closest('ul.options, [role="listbox"], .token-remove, .remove-all')) return;
+      if (target.closest('ul.options, [role="listbox"], .token-remove, .remove-all, button')) return;
       const wrap = target.closest('.gradio-dropdown .wrap');
       if (wrap) {
         const input = wrap.querySelector<HTMLInputElement>('input');

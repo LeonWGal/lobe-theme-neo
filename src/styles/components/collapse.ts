@@ -16,6 +16,30 @@ export default (token: Theme) => css`
       content: '';
     }
   }
+  html #lobe-neo-theme-app :is(
+    .gradio-accordion,
+    .input-accordion,
+    details.accordion,
+    [data-lobe-extension-panel],
+    [data-lobe-workspace-parameter-column]
+  ):has(
+    .gradio-dropdown ul.options,
+    .gradio-dropdown [role='listbox']:not(input):not(select),
+    .autocompleteParent[style*='display: flex']
+  ) {
+    position: relative;
+    z-index: 950 !important;
+  }
+  html #lobe-neo-theme-app :is(
+    .lobe-app-sidebar,
+    .lobe-sidebar-panel,
+    .lobe-sidebar-content
+  ):has(
+    .gradio-dropdown ul.options,
+    .gradio-dropdown [role='listbox']:not(input):not(select)
+  ) {
+    z-index: 1005 !important;
+  }
   html #lobe-neo-theme-app {
     .gradio-accordion,
     .input-accordion,
