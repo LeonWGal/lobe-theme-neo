@@ -1,3 +1,5 @@
+import isEqual from 'fast-deep-equal';
+
 import type { WebuiSetting } from '@/store';
 
 type PromptField = HTMLInputElement | HTMLTextAreaElement;
@@ -156,11 +158,7 @@ export function connectAutocomplete(options: () => Options, loadingText: () => s
   const refresh = () => provider.refresh();
   const onSettings = () => {
     const next = options();
-    if (
-      next.dictionary !== previousOptions.dictionary ||
-      next.history !== previousOptions.history || next.limit !== previousOptions.limit ||
-      next.mode !== previousOptions.mode || next.negative !== previousOptions.negative
-    ) refresh();
+    if (!isEqual(next, previousOptions)) refresh();
     previousOptions = next;
   };
   const onResize = schedulePlacement;

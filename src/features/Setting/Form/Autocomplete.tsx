@@ -245,10 +245,29 @@ export default function FormAutocomplete() {
     },
   ];
 
+  const provider = document.documentElement.dataset.lobeAutocompleteProvider;
+  const externalProvider =
+    available === false &&
+    ((Boolean(provider) && provider !== 'lobe') || typeof addAutocompleteToArea === 'function');
+  const missingProvider = available === false && !externalProvider;
+
   return (
     <div className="lobe-autocomplete-settings">
-      {available === false && !Object.hasOwn(document.documentElement.dataset, 'lobeAutocompleteProvider') && (
-        <Alert message={t('autocomplete.unavailable')} type="info" />
+      {externalProvider && (
+        <Alert
+          message={t('autocomplete.externalActive')}
+          showIcon
+          style={{ marginBottom: 12 }}
+          type="warning"
+        />
+      )}
+      {missingProvider && (
+        <Alert
+          message={t('autocomplete.unavailable')}
+          showIcon
+          style={{ marginBottom: 12 }}
+          type="info"
+        />
       )}
       <Form
         id="theme_settings"

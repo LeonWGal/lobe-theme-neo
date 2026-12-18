@@ -52,7 +52,8 @@
     "useWildcards": "Enable wildcard suggestions",
     "dimUsedTags": "Dim tags already in prompt",
     "selectUsedTag": "Jump to existing tag on re-entry",
-    "unavailable": "Restart Forge to initialize the bundled autocomplete engine."
+    "unavailable": "Restart Forge to initialize the bundled autocomplete engine.",
+    "externalActive": "An external TagComplete extension is active, so Lobe Theme's built-in autocomplete is disabled. Disable sd-webui-tagcomplete-neo / a1111-sd-webui-tagcomplete in Extensions and restart Forge to use the built-in engine."
   },
   "brand": {
     "custom": "Custom",

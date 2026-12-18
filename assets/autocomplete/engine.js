@@ -1461,6 +1461,26 @@ const displayedValues = new WeakMap();
 const areaTags = new WeakMap();
 let lobeAutocomplete;
 const lobeAutocompleteOptions = () => lobeAutocomplete?.options();
+let activeSync = null;
+let pendingSync = false;
+
+function queueSyncOptions() {
+    if (activeSync) {
+        pendingSync = true;
+        return activeSync;
+    }
+    activeSync = (async () => {
+        try {
+            do {
+                pendingSync = false;
+                await syncOptions();
+            } while (pendingSync);
+        } finally {
+            activeSync = null;
+        }
+    })();
+    return activeSync;
+}
 
 window.lobeTagComplete = {
     addArea: addAutocompleteToArea,
@@ -1468,11 +1488,12 @@ window.lobeTagComplete = {
         if (lobeAutocomplete === presentation) return;
         closeLobeAutocomplete();
         lobeAutocomplete = presentation;
+        if (presentation && (TAC_CFG || tacLoading)) void queueSyncOptions().catch(console.error);
     },
     refresh() {
         closeLobeAutocomplete();
-        const selected = lobeAutocompleteOptions()?.dictionary || (typeof opts === "undefined" ? "" : opts.tac_tagFile);
-        if (TAC_CFG && selected !== TAC_CFG.tagFile) void syncOptions().catch(console.error);
+        if (TAC_CFG || tacLoading) void queueSyncOptions().catch(console.error);
+        else if (lobeAutocompleteOptions()?.mode !== "off") void initializeAutocomplete();
     },
     async lookupTagColors(names, dark = true) {
         if (!Array.isArray(names) || names.length === 0) return {};
@@ -2457,7 +2478,7 @@ async function insertTextAtCursor(textArea, result, tagword, tabCompletedWithout
                 newPrompt = `${keywords}, ${newPrompt}`; // Insert keywords
             else if (TAC_CFG.modelKeywordLocation === "End of prompt")
                 newPrompt = `${newPrompt}, ${keywords}`; // Insert keywords
-            else if (TAC_CFG.modelKeywordLocation === "After LORA/LyCO") {
+            else if (TAC_CFG.modelKeywordLocation === "After LORA/LyCO" || TAC_CFG.modelKeywordLocation === "After LORA") {
                 // Insert keywords immediately after the <lora:…> token in the already-built prompt
                 let loraStart = editStart + match.index;
                 let loraEnd = loraStart + sanitizedText.length;
@@ -3498,14 +3519,14 @@ async function setup() {
     quicksettings?.querySelectorAll(`${commonQueryPart} input, ${commonQueryPart} textarea, ${commonQueryPart} select`).forEach(e => {
         e.addEventListener("change", () => {
             setTimeout(async () => { 
-                await syncOptions();
+                await queueSyncOptions();
             }, 500);
         });
     });
     quicksettings?.querySelectorAll(`[id^=setting_tac].gradio-dropdown input`).forEach(e => {
         observeElement(e, "value", () => {
             setTimeout(async () => { 
-                await syncOptions();
+                await queueSyncOptions();
             }, 500);
         })
     });
@@ -3602,7 +3623,7 @@ onOptionsChanged(() => {
     const tacOptions = JSON.stringify(Object.entries(opts).filter(([key]) => key.startsWith("tac_")));
     if (tacOptions === lastTacOptions) return;
     lastTacOptions = tacOptions;
-    if (TAC_CFG) void syncOptions().catch(console.error);
+    if (TAC_CFG) void queueSyncOptions().catch(console.error);
 });
 
 async function initializeAutocomplete() {
@@ -3624,7 +3645,7 @@ async function initializeAutocomplete() {
     if (!getTextAreas().length) return;
     tacLoading = true;
     try {
-        await syncOptions();
+        await queueSyncOptions();
         await setup();
     } catch (error) {
         console.warn("[Lobe Autocomplete] Initialization failed", error);

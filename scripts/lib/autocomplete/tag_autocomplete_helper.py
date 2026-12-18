@@ -930,6 +930,7 @@ def api_tac(_: gr.Blocks, app: FastAPI):
     @app.get("/lobe/autocomplete/catalog")
     def catalog():
         update_tag_files()
+        update_json_files()
         return {
             "dictionaries": sorted(csv_files),
             "chants": sorted(json_files),
