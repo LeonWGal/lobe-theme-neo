@@ -51,7 +51,7 @@ class InstallResult:
         return (
             f"You have {self.requirement.name} version {self.installed or 'not'} installed, "
             f"but this extension requires version {self.requirement.specifier}. "
-            f"Please run `install.py` from the sd-dynamic-prompts extension directory, "
+            f"Please run `install.py` from the lobe-theme-neo extension directory, "
             f"or `{self.pip_install_command}`."
         )
 
@@ -85,7 +85,7 @@ def get_requirements() -> tuple[str, ...]:
             toml_text = candidate.read_text(encoding="utf-8")
             deps = tomli.loads(toml_text)["project"]["dependencies"]
             return tuple(str(dep) for dep in deps)
-    return ("dynamicprompts>=0.30.0",)
+    return ("dynamicprompts>=0.30.0", "send2trash>=1.8.2")
 
 
 def get_install_result(req_str: str) -> InstallResult:
@@ -144,9 +144,10 @@ def install_requirements(force=False) -> None:
         "-m",
         "pip",
         "install",
+        "--prefer-binary",
         *requirements_to_install,
     ]
-    print(f"sd-dynamic-prompts installer: running {shlex.join(command)}")
+    print(f"[Lobe Theme] Dynamic Prompts installer: running {shlex.join(command)}")
     subprocess.check_call(command)
 
 

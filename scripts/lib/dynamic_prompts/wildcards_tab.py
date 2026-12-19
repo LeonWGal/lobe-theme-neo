@@ -11,8 +11,13 @@ import gradio as gr
 from dynamicprompts.wildcards import WildcardManager
 from dynamicprompts.wildcards.collection import WildcardTextFile
 from dynamicprompts.wildcards.tree import WildcardTreeNode
+
 from modules import script_callbacks
-from send2trash import send2trash
+
+try:
+    from send2trash import send2trash
+except ImportError:
+    send2trash = None
 
 from scripts.lib.dynamic_prompts.element_ids import make_element_id
 
@@ -235,7 +240,10 @@ def refresh_wildcards_callback():
 
 def delete_tree_callback(confirm_delete):
     if confirm_delete == "True":
-        send2trash(wildcard_manager.path)
+        if send2trash is not None:
+            send2trash(wildcard_manager.path)
+        else:
+            shutil.rmtree(wildcard_manager.path)
         wildcard_manager.path.mkdir(parents=True, exist_ok=True)
         return refresh_wildcards_callback()
     return create_payload(action="delete tree", success=False)
