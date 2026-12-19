@@ -44,31 +44,6 @@ export const useStyles = createStyles(({ css, token }) => ({
     & .booru-gacha-lite {
       margin: 0 !important;
     }
-
-    & #sddp-dynamic-prompting .gradio-accordion .gradio-accordion {
-      border-radius: ${token.borderRadius}px;
-      border: 1px solid ${token.colorBorderSecondary};
-      background: ${token.colorBgContainer};
-    }
-
-    & #sddp-dynamic-prompting .sddp-warning {
-      display: block;
-      padding: 8px 12px;
-      border-radius: ${token.borderRadius}px;
-      border: 1px solid ${token.colorWarningBorder};
-      background: ${token.colorWarningBg};
-      color: ${token.colorWarningText};
-      font-size: 12px;
-    }
-
-    & #sddp-dynamic-prompting code,
-    & #sddp-dynamic-prompting pre {
-      background: ${token.colorFillTertiary};
-      border: 1px solid ${token.colorBorderSecondary};
-      border-radius: ${token.borderRadiusSM}px;
-      padding: 2px 6px;
-      font-size: 12px;
-    }
   `,
   bottomWrap: css`
     display: flex;

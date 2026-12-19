@@ -127,33 +127,39 @@ class Script(scripts.Script):
         jinja_html_path = assets_dir / "jinja_help.html"
         jinja_help = jinja_html_path.read_text("utf-8")
 
-        with gr.Group(elem_id=make_element_id("dynamic-prompting")):
+        with gr.Group(
+            elem_id=make_element_id("dynamic-prompting"),
+            elem_classes=["sddp-root"],
+        ):
             title = "Dynamic Prompts"
             if not correct_lib_version:
                 title += " [incorrect installation]"
             with gr.Accordion(title, open=False):
-                is_enabled = gr.Checkbox(
-                    label="Dynamic Prompts enabled",
-                    value=correct_lib_version,
-                    interactive=correct_lib_version,
-                    elem_id=make_element_id("dynamic-prompts-enabled"),
-                )
-
-                if not correct_lib_version:
-                    gr.HTML(
-                        f"""<span class="warning sddp-warning">Dynamic Prompts is not installed correctly</span>.
-                        {install_message}""",
+                with gr.Row(elem_classes=["sddp-toggle-row"]):
+                    is_enabled = gr.Checkbox(
+                        label="Dynamic Prompts enabled",
+                        value=correct_lib_version,
+                        interactive=correct_lib_version,
+                        elem_id=make_element_id("dynamic-prompts-enabled"),
                     )
-
-                with gr.Group(visible=correct_lib_version):
                     is_combinatorial = gr.Checkbox(
                         label="Combinatorial generation",
                         value=False,
+                        visible=correct_lib_version,
                         elem_id=make_element_id("is-combinatorial"),
                     )
 
+                if not correct_lib_version:
+                    gr.HTML(
+                        f'<div class="warning sddp-warning"><strong>Dynamic Prompts is not installed correctly</strong><div>{install_message}</div></div>',
+                    )
+
+                with gr.Row(
+                    visible=correct_lib_version,
+                    elem_classes=["sddp-grid-2"],
+                ):
                     max_generations = gr.Slider(
-                        label="Max generations (0 = all combinations - the batch count value is ignored)",
+                        label="Max generations (0 = all)",
                         minimum=0,
                         maximum=1000,
                         step=1,
@@ -170,8 +176,12 @@ class Script(scripts.Script):
                         elem_id=make_element_id("combinatorial-times"),
                     )
 
-                with gr.Accordion("Prompt Magic", open=False):
-                    with gr.Group():
+                with gr.Accordion(
+                    "Prompt Magic",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
+                    with gr.Group(elem_classes=["sddp-card"]):
                         try:
                             magicprompt_models = load_magicprompt_models()
                             default_magicprompt_model = (
@@ -197,24 +207,6 @@ class Script(scripts.Script):
                             interactive=is_magic_model_available,
                         )
 
-                        magic_prompt_length = gr.Slider(
-                            label="Max magic prompt length",
-                            value=100,
-                            minimum=30,
-                            maximum=300,
-                            step=10,
-                            interactive=is_magic_model_available,
-                        )
-
-                        magic_temp_value = gr.Slider(
-                            label="Magic prompt creativity",
-                            value=0.7,
-                            minimum=0.1,
-                            maximum=3.0,
-                            step=0.10,
-                            interactive=is_magic_model_available,
-                        )
-
                         magic_model = gr.Dropdown(
                             magicprompt_models,
                             value=default_magicprompt_model,
@@ -224,72 +216,105 @@ class Script(scripts.Script):
                             interactive=is_magic_model_available,
                         )
 
+                        with gr.Row(elem_classes=["sddp-grid-2"]):
+                            magic_prompt_length = gr.Slider(
+                                label="Max magic prompt length",
+                                value=100,
+                                minimum=30,
+                                maximum=300,
+                                step=10,
+                                interactive=is_magic_model_available,
+                            )
+
+                            magic_temp_value = gr.Slider(
+                                label="Magic prompt creativity",
+                                value=0.7,
+                                minimum=0.1,
+                                maximum=3.0,
+                                step=0.10,
+                                interactive=is_magic_model_available,
+                            )
+
                         magic_blocklist_regex = gr.Textbox(
                             label="Magic prompt blocklist regex",
                             value="",
                             elem_id=make_element_id("magic-prompt-blocklist-regex"),
-                            placeholder=(
-                                "Regular expression pattern for blocking terms out of the generated prompt. Applied case-insensitively. "
-                                'For instance, to block both "purple" and "interdimensional", you could use the pattern "purple|interdimensional".'
-                            ),
+                            placeholder="Regex to exclude terms (case-insensitive), e.g. purple|interdimensional",
                             interactive=is_magic_model_available,
                         )
 
-                    is_feeling_lucky = gr.Checkbox(
-                        label="I'm feeling lucky",
-                        value=False,
-                        elem_id=make_element_id("is-feelinglucky"),
-                    )
-
-                    with gr.Group():
+                    with gr.Group(elem_classes=["sddp-card"]):
                         is_attention_grabber = gr.Checkbox(
                             label="Attention grabber",
                             value=False,
                             elem_id=make_element_id("is-attention-grabber"),
                         )
 
-                        min_attention = gr.Slider(
-                            label="Minimum attention",
-                            value=1.1,
-                            minimum=-1,
-                            maximum=2,
-                            step=0.1,
+                        with gr.Row(elem_classes=["sddp-grid-2"]):
+                            min_attention = gr.Slider(
+                                label="Minimum attention",
+                                value=1.1,
+                                minimum=-1,
+                                maximum=2,
+                                step=0.1,
+                            )
+
+                            max_attention = gr.Slider(
+                                label="Maximum attention",
+                                value=1.5,
+                                minimum=-1,
+                                maximum=2,
+                                step=0.1,
+                            )
+
+                    with gr.Row(elem_classes=["sddp-toggle-row"]):
+                        is_feeling_lucky = gr.Checkbox(
+                            label="I'm feeling lucky",
+                            value=False,
+                            elem_id=make_element_id("is-feelinglucky"),
                         )
 
-                        max_attention = gr.Slider(
-                            label="Maximum attention",
-                            value=1.5,
-                            minimum=-1,
-                            maximum=2,
-                            step=0.1,
+                        disable_negative_prompt = gr.Checkbox(
+                            label="Don't apply to negative prompts",
+                            value=True,
+                            elem_id=make_element_id("disable-negative-prompt"),
                         )
 
-                    disable_negative_prompt = gr.Checkbox(
-                        label="Don't apply to negative prompts",
-                        value=True,
-                        elem_id=make_element_id("disable-negative-prompt"),
-                    )
-
-                with gr.Accordion("Need help?", open=False):
+                with gr.Accordion(
+                    "Syntax & Help",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
                     gr.HTML(html)
 
-                with gr.Group():
-                    with gr.Accordion("Jinja2 templates", open=False):
-                        enable_jinja_templates = gr.Checkbox(
-                            label="Enable Jinja2 templates",
-                            value=False,
-                            elem_id=make_element_id("enable-jinja-templates"),
-                        )
+                with gr.Accordion(
+                    "Jinja2 templates",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
+                    enable_jinja_templates = gr.Checkbox(
+                        label="Enable Jinja2 templates",
+                        value=False,
+                        elem_id=make_element_id("enable-jinja-templates"),
+                    )
 
-                        with gr.Accordion("Help for Jinja2 templates", open=False):
-                            gr.HTML(jinja_help)
+                    with gr.Accordion(
+                        "Jinja2 syntax reference",
+                        open=False,
+                        elem_classes=["sddp-sub-accordion", "sddp-nested-accordion"],
+                    ):
+                        gr.HTML(jinja_help)
 
-                with gr.Group():
-                    with gr.Accordion("Advanced options", open=False):
-                        gr.HTML(
-                            "Some settings have been moved to the settings tab. Find them in the Dynamic Prompts section.",
-                        )
+                with gr.Accordion(
+                    "Advanced options",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
+                    gr.HTML(
+                        '<div class="sddp-info">Additional options (whitespace handling, wildcard sorting, cache purge, parser brackets) are located in <strong>Settings &rarr; Dynamic Prompts</strong>.</div>',
+                    )
 
+                    with gr.Row(elem_classes=["sddp-toggle-row"]):
                         unlink_seed_from_prompt = gr.Checkbox(
                             label="Unlink seed from prompt",
                             value=False,
@@ -302,18 +327,18 @@ class Script(scripts.Script):
                             elem_id=make_element_id("is-fixed-seed"),
                         )
 
-                        gr.Checkbox(
-                            label="Write raw prompt to image",
-                            value=False,
-                            visible=False,  # For some reason, removing this line causes Auto1111 to hang
-                            elem_id=make_element_id("write-raw-template"),
-                        )
-
                         no_image_generation = gr.Checkbox(
                             label="Don't generate images",
                             value=False,
                             elem_id=make_element_id("no-image-generation"),
                         )
+
+                    gr.Checkbox(
+                        label="Write raw prompt to image",
+                        value=False,
+                        visible=False,  # For some reason, removing this line causes Auto1111 to hang
+                        elem_id=make_element_id("write-raw-template"),
+                    )
 
                 gr.Checkbox(
                     label="Write prompts to file",

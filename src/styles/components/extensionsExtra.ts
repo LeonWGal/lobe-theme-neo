@@ -6,17 +6,96 @@ export default (token: Theme) => css`
   #sddp-dynamic-prompting {
     margin-block: 8px;
 
+    .gradio-group,
+    .gr-group {
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 0 !important;
+    }
+
     .gradio-accordion,
     details.accordion {
-      margin: 4px 0 !important;
+      margin: 6px 0 !important;
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
       border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
       background: var(--lobe-surface, ${token.colorBgContainer}) !important;
+      box-shadow: none !important;
+      transition: border-color 0.18s ease !important;
+    }
+
+    .sddp-sub-accordion {
+      padding: 8px 12px !important;
+      background: ${token.colorBgContainer} !important;
+
+      &:hover {
+        border-color: ${token.colorBorder} !important;
+      }
+
+      > .label-wrap {
+        padding: 2px 0 !important;
+
+        &.open {
+          padding-bottom: 8px !important;
+          margin-bottom: 10px !important;
+          border-bottom: 1px dashed var(--lobe-border, ${token.colorBorderSecondary}) !important;
+        }
+
+        > span:not(.icon) {
+          font-size: 13px !important;
+          font-weight: 600 !important;
+          color: var(--lobe-text, ${token.colorText}) !important;
+        }
+      }
+    }
+
+    .sddp-nested-accordion {
+      background: ${token.colorFillQuaternary} !important;
+      margin-top: 8px !important;
+    }
+
+    .sddp-toggle-row {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      gap: 8px 18px !important;
+      padding: 4px 2px !important;
+
+      > .gradio-checkbox,
+      > label {
+        flex: 0 1 auto !important;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 2px 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+      }
+    }
+
+    .sddp-grid-2 {
+      display: grid !important;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) !important;
+      gap: 10px !important;
+      align-items: start !important;
+    }
+
+    .sddp-card {
+      margin: 6px 0 !important;
+      padding: 10px 12px !important;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: ${token.colorFillQuaternary} !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
     }
 
     .sddp-warning {
-      display: block;
-      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin: 6px 0;
+      padding: 10px 12px;
       border: 1px solid ${token.colorWarningBorder};
       border-radius: var(--lobe-radius, ${token.borderRadius}px);
       background: ${token.colorWarningBg};
@@ -27,64 +106,319 @@ export default (token: Theme) => css`
 
     .sddp-info {
       display: block;
+      margin: 2px 0 6px;
       padding: 8px 12px;
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
       border-radius: var(--lobe-radius, ${token.borderRadius}px);
       background: ${token.colorFillQuaternary};
-      color: var(--lobe-text-muted, ${token.colorTextDescription}) !important;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary}) !important;
       font-size: 12px;
       line-height: 1.45;
+
+      strong {
+        color: var(--lobe-text, ${token.colorText});
+        font-weight: 600;
+      }
     }
 
     .codeblock,
     .codeblock textarea {
       font-family: ${token.fontFamilyCode} !important;
     }
+  }
 
-    code,
-    pre {
-      padding: 2px 6px;
+  #sddp-dynamic-prompting .sddp-help,
+  #tab_sddp-wildcard-manager .sddp-help {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--lobe-text, ${token.colorText});
+
+    .sddp-help-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sddp-help-link {
+      display: inline-flex;
+      align-items: center;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
-      border-radius: ${token.borderRadiusSM}px;
-      background: ${token.colorFillTertiary};
-      font-family: ${token.fontFamilyCode};
+      background: var(--lobe-field, ${token.colorFillTertiary});
+      color: var(--lobe-accent-text, ${token.colorLink}) !important;
       font-size: 12px;
+      font-weight: 500;
+      text-decoration: none !important;
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease;
+
+      &:hover {
+        border-color: ${token.colorPrimary};
+        background: ${token.colorFillSecondary};
+      }
     }
 
-    pre {
-      overflow-x: auto;
-      padding: 8px 10px;
+    .sddp-help-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 8px;
     }
 
-    h3,
-    h4 {
-      margin: 8px 0 4px;
-      font-size: 13px;
+    .sddp-help-card {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px 12px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      border-radius: var(--lobe-radius, ${token.borderRadius}px);
+      background: ${token.colorFillQuaternary};
+    }
+
+    .sddp-help-card-wide {
+      grid-column: 1 / -1;
+    }
+
+    .sddp-help-card-title {
+      font-size: 12.5px;
       font-weight: 600;
       color: var(--lobe-text, ${token.colorText});
     }
 
-    a {
-      color: var(--lobe-accent-text, ${token.colorLink});
-      text-decoration: none;
+    .sddp-help-desc {
+      margin: 0;
+      font-size: 12px;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+      line-height: 1.45;
+    }
+
+    .sddp-help-examples {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sddp-help-example {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+    }
+
+    .sddp-help-code {
+      display: inline-block;
+      padding: 2px 7px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+      background: var(--lobe-field, ${token.colorFillTertiary});
+      color: var(--lobe-text, ${token.colorText});
+      font-family: var(--lobe-font-family-code, ${token.fontFamilyCode});
+      font-size: 11.5px;
+      cursor: pointer;
+      user-select: all;
+      transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease,
+        color 0.15s ease;
 
       &:hover {
-        text-decoration: underline;
+        border-color: ${token.colorPrimary};
+      }
+
+      &.is-copied {
+        border-color: ${token.colorSuccess};
+        background: ${token.colorSuccessBg};
+        color: var(--lobe-success-text, ${token.colorSuccessText});
+      }
+    }
+
+    .sddp-help-path {
+      display: inline-block;
+      padding: 1px 6px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+      background: var(--lobe-field, ${token.colorFillTertiary});
+      font-family: var(--lobe-font-family-code, ${token.fontFamilyCode});
+      font-size: 11.5px;
+      word-break: break-all;
+      color: var(--lobe-text, ${token.colorText});
+    }
+
+    .sddp-code-block {
+      margin: 0;
+      padding: 8px 10px;
+      overflow-x: auto;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+      background: var(--lobe-field, ${token.colorFillTertiary});
+      font-family: var(--lobe-font-family-code, ${token.fontFamilyCode});
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--lobe-text, ${token.colorText});
+
+      code {
+        padding: 0;
+        border: 0;
+        background: transparent;
+        font-family: inherit;
+        font-size: inherit;
+      }
+    }
+
+    .sddp-output-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+
+      > span {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+        border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+        background: var(--lobe-surface, ${token.colorBgContainer});
+        font-size: 11.5px;
+        color: var(--lobe-text, ${token.colorText});
+      }
+    }
+
+    .sddp-help-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+    }
+
+    .sddp-help-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sddp-chip {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      background: ${token.colorFillQuaternary};
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .sddp-help-note {
+      font-size: 11.5px;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+    }
+
+    .sddp-wm-steps {
+      margin: 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+
+      strong {
+        color: var(--lobe-text, ${token.colorText});
       }
     }
   }
 
   #tab_sddp-wildcard-manager {
+    display: flex;
+    flex-direction: column;
     gap: 12px;
 
-    #sddp-wildcard-tree {
-      overflow: auto;
-      max-height: 64vh;
-      padding: 8px;
+    .sddp-wm-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
       border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
       border-radius: var(--lobe-radius, ${token.borderRadius}px);
       background: var(--lobe-surface, ${token.colorBgContainer});
+    }
+
+    .sddp-wm-title-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .sddp-wm-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--lobe-text, ${token.colorText});
+    }
+
+    .sddp-wm-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      background: var(--lobe-field, ${token.colorFillTertiary});
+      color: var(--lobe-text-muted, ${token.colorTextSecondary});
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .sddp-wm-layout {
+      gap: 12px !important;
+      align-items: stretch !important;
+    }
+
+    .sddp-wm-sidebar,
+    .sddp-wm-editor-pane {
+      padding: 12px !important;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: var(--lobe-surface, ${token.colorBgContainer}) !important;
+      gap: 10px !important;
+    }
+
+    .sddp-wm-search {
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+    }
+
+    #sddp-wildcard-tree {
+      overflow: auto;
+      min-height: 240px;
+      max-height: 54vh;
+      padding: 6px;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
+      border-radius: var(--lobe-radius, ${token.borderRadius}px);
+      background: ${token.colorBgLayout};
       font-size: 13px;
+
+      .sddp-tree-empty {
+        padding: 28px 14px;
+        text-align: center;
+        font-size: 12.5px;
+        line-height: 1.5;
+        color: var(--lobe-text-muted, ${token.colorTextSecondary});
+      }
 
       .tree-leaf {
         position: relative;
@@ -95,18 +429,37 @@ export default (token: Theme) => css`
         display: flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 8px;
-        border-radius: ${token.borderRadiusSM}px;
+        padding: 5px 8px;
+        border-radius: var(--lobe-radius-sm, ${token.borderRadiusSM}px);
+        border: 1px solid transparent;
         cursor: pointer;
         user-select: none;
-        transition: background-color 120ms ease, color 120ms ease;
+        transition:
+          background-color 120ms ease,
+          border-color 120ms ease,
+          color 120ms ease;
 
         &:hover {
-          background: ${token.colorFillTertiary};
+          background: var(--lobe-field, ${token.colorFillTertiary});
+        }
+
+        &.is-folder > .tree-leaf-text {
+          font-weight: 500;
+        }
+
+        &.is-selected {
+          background: ${token.colorPrimaryBg};
+          border-color: ${token.colorPrimaryBorder};
+
+          > .tree-leaf-text {
+            color: var(--lobe-accent-text, ${token.colorPrimary});
+            font-weight: 600;
+          }
         }
       }
 
       .tree-expando {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -114,12 +467,25 @@ export default (token: Theme) => css`
         width: 18px;
         height: 18px;
         border-radius: 4px;
-        background: ${token.colorFillSecondary};
+        background: ${token.colorFillTertiary};
         color: var(--lobe-text-muted, ${token.colorTextSecondary});
-        font-family: ${token.fontFamilyCode};
-        font-size: 12px;
-        line-height: 1;
         cursor: pointer;
+        transition: background-color 120ms ease;
+
+        &::before {
+          content: '';
+          display: block;
+          width: 5px;
+          height: 5px;
+          border-right: 1.5px solid currentColor;
+          border-bottom: 1.5px solid currentColor;
+          transform: translateX(-1px) rotate(-45deg);
+          transition: transform 140ms ease;
+        }
+
+        &.expanded::before {
+          transform: translateY(-1px) rotate(45deg);
+        }
 
         &.hidden {
           visibility: hidden;
@@ -136,8 +502,8 @@ export default (token: Theme) => css`
       }
 
       .tree-child-leaves {
-        margin-left: 10px;
-        padding-left: 10px;
+        margin-left: 9px;
+        padding-left: 9px;
         border-left: 1px solid var(--lobe-border, ${token.colorBorderSecondary});
 
         &.hidden {
@@ -146,10 +512,46 @@ export default (token: Theme) => css`
       }
     }
 
-    #sddp-wildcard-file-editor textarea {
-      font-family: ${token.fontFamilyCode} !important;
+    .sddp-sub-accordion {
+      margin: 2px 0 !important;
+      padding: 8px 10px !important;
+      border: 1px solid var(--lobe-border, ${token.colorBorderSecondary}) !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+      background: ${token.colorFillQuaternary} !important;
+      box-shadow: none !important;
+    }
+
+    .sddp-wm-action-row {
+      gap: 8px !important;
+    }
+
+    .sddp-wm-danger-btn {
+      border-color: ${token.colorErrorBorder} !important;
+      color: var(--lobe-error-text, ${token.colorErrorText}) !important;
+      background: var(--lobe-error-surface, ${token.colorErrorBg}) !important;
+
+      &:hover:not(:disabled) {
+        border-color: ${token.colorError} !important;
+        opacity: 0.92;
+      }
+    }
+
+    .sddp-wm-editor-header {
+      align-items: flex-end !important;
+      gap: 10px !important;
+    }
+
+    #sddp-wildcard-file-name textarea,
+    #sddp-wildcard-file-name input {
+      font-family: var(--lobe-font-family-code, ${token.fontFamilyCode}) !important;
       font-size: 13px !important;
-      line-height: 1.5 !important;
+      border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
+    }
+
+    #sddp-wildcard-file-editor textarea {
+      font-family: var(--lobe-font-family-code, ${token.fontFamilyCode}) !important;
+      font-size: 13px !important;
+      line-height: 1.55 !important;
       border-radius: var(--lobe-radius, ${token.borderRadius}px) !important;
     }
 

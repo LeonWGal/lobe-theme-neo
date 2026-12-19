@@ -12,7 +12,9 @@ describe('Emotion / Stylis selector hygiene', () => {
     'src/styles/components/workspace.ts',
     'src/styles/components/collapse.ts',
     'src/styles/components/container.ts',
+    'src/styles/components/extensionsExtra.ts',
     'src/features/ExtraNetworkSidebar/style.ts',
+    'src/features/PromptWorkbench/style.ts',
   ];
 
   it('never glues nested :is(...) to parent selector without space', () => {

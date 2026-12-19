@@ -372,6 +372,29 @@ class DynamicPromptsInstallerTests(unittest.TestCase):
             self.assertTrue(wc_dir.is_dir())
             self.assertEqual(list(wc_dir.iterdir()), [])
 
+    def test_dynamic_prompts_help_templates_render_cleanly(self):
+        from string import Template
+
+        assets = ROOT / "scripts" / "lib" / "dynamic_prompts" / "assets"
+        help_raw = (assets / "helptext.html").read_text(encoding="utf-8")
+        rendered = Template(help_raw).substitute(
+            WILDCARD_DIR="C:/wildcards",
+            VERSION="2.17.1",
+            LIB_VERSION="0.30.0",
+        )
+        self.assertIn("C:/wildcards", rendered)
+        self.assertIn("Extension v2.17.1", rendered)
+        self.assertIn("dynamicprompts v0.30.0", rendered)
+        self.assertIn("{1-3$$ and $$__adjective__}", rendered)
+        self.assertIn("${season=!{summer|autumn|winter|spring}}", rendered)
+        self.assertNotIn("${WILDCARD_DIR}", rendered)
+        self.assertNotIn("${VERSION}", rendered)
+        self.assertNotIn("${LIB_VERSION}", rendered)
+
+        jinja_raw = (assets / "jinja_help.html").read_text(encoding="utf-8")
+        self.assertIn("sddp-jinja-help", jinja_raw)
+        self.assertIn("wildcard(", jinja_raw)
+
 
 if __name__ == "__main__":
     unittest.main()

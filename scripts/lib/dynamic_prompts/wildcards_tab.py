@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import html
 import json
 import logging
 import random
@@ -74,42 +75,67 @@ def _format_node_for_json(
 
 
 def on_ui_tabs():
+    escaped_dir = html.escape(str(wildcard_manager.path))
     help_html = f"""
-    <ol>
-        <li>Create your wildcard library by copying a collection using the dropdown in the Collection actions.</li>
-        <li>Click on the files that appear in the tree to edit them.</li>
-        <li>Use the wildcard in your script by typing the name of the file or copying the text from the Wildcards file text box.</li>
-        <li>You can also add your own wildcard files to the {wildcard_manager.path} folder.</li>
-    </ol>
+    <div class="sddp-help sddp-wm-help">
+        <ol class="sddp-wm-steps">
+            <li>Copy a starter collection under <strong>Collection actions</strong> to populate your wildcard library.</li>
+            <li>Select any file from the tree on the left to inspect or edit entries (one per line).</li>
+            <li>Use the displayed <code class="sddp-help-code" title="Click to copy">__wildcard__</code> token directly inside your prompt.</li>
+            <li>You can also place custom <code>.txt</code> files inside <code class="sddp-help-path">{escaped_dir}</code>.</li>
+        </ol>
+    </div>
     """
 
     with gr.Blocks() as wildcards_tab:
-        with gr.Row():
-            with gr.Column():
+        gr.HTML(
+            f"""
+            <div class="sddp-wm-header">
+                <div class="sddp-wm-title-group">
+                    <span class="sddp-wm-title">Wildcards Manager</span>
+                    <code class="sddp-help-path" title="{escaped_dir}">{escaped_dir}</code>
+                </div>
+                <span id="sddp-wildcard-count" class="sddp-wm-badge">Loading…</span>
+            </div>
+            """,
+        )
+
+        with gr.Row(elem_classes=["sddp-wm-layout"]):
+            with gr.Column(
+                scale=4,
+                min_width=280,
+                elem_classes=["sddp-wm-sidebar"],
+            ):
                 gr.Textbox(
-                    placeholder="Search in wildcard names...",
+                    placeholder="Search wildcards...",
                     elem_id=make_element_id("wildcard-search"),
                     label="",
+                    show_label=False,
+                    elem_classes=["sddp-wm-search"],
                 )
-                gr.HTML("Loading...", elem_id=make_element_id("wildcard-tree"))
-                with gr.Accordion("Help", open=False):
-                    gr.HTML(help_html)
-                with gr.Accordion("Collection actions", open=False):
+                gr.HTML(
+                    '<div class="sddp-tree-empty">Loading wildcards…</div>',
+                    elem_id=make_element_id("wildcard-tree"),
+                )
+                with gr.Accordion(
+                    "Collection actions",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
                     collection_dropdown = gr.Dropdown(
                         choices=sorted(get_collection_dirs()),
                         type="value",
                         label="Select a collection",
                     )
-                    with gr.Row():
-                        collection_copy_button = gr.Button(
-                            "Copy collection",
-                            scale=1,
-                        )
-                        overwrite_checkbox = gr.Checkbox(
-                            label="Overwrite existing",
-                            value=False,
-                        )
-                    with gr.Row():
+                    overwrite_checkbox = gr.Checkbox(
+                        label="Overwrite existing",
+                        value=False,
+                    )
+                    collection_copy_button = gr.Button(
+                        "Copy collection",
+                        scale=1,
+                    )
+                    with gr.Row(elem_classes=["sddp-wm-action-row"]):
                         refresh_wildcards_button = gr.Button(
                             "Refresh wildcards",
                             elem_id=make_element_id("wildcard-load-tree-button"),
@@ -117,25 +143,41 @@ def on_ui_tabs():
                         delete_tree_button = gr.Button(
                             "Delete all wildcards",
                             elem_id=make_element_id("wildcard-delete-tree-button"),
+                            elem_classes=["sddp-wm-danger-btn"],
                         )
-            with gr.Column():
-                gr.Textbox(
-                    "",
-                    elem_id=make_element_id("wildcard-file-name"),
-                    interactive=False,
-                    label="Wildcards file",
-                )
+                with gr.Accordion(
+                    "Help",
+                    open=False,
+                    elem_classes=["sddp-sub-accordion"],
+                ):
+                    gr.HTML(help_html)
+            with gr.Column(
+                scale=8,
+                min_width=360,
+                elem_classes=["sddp-wm-editor-pane"],
+            ):
+                with gr.Row(elem_classes=["sddp-wm-editor-header"]):
+                    gr.Textbox(
+                        "",
+                        elem_id=make_element_id("wildcard-file-name"),
+                        interactive=False,
+                        label="Wildcard token",
+                        placeholder="Select a wildcard from the tree…",
+                        scale=4,
+                    )
+                    save_button = gr.Button(
+                        "Save wildcards",
+                        variant="primary",
+                        scale=1,
+                        elem_id=make_element_id("wildcard-save-button"),
+                    )
                 gr.Textbox(
                     "",
                     elem_id=make_element_id("wildcard-file-editor"),
-                    lines=10,
+                    lines=18,
                     interactive=True,
-                    label="File editor",
-                )
-                save_button = gr.Button(
-                    "Save wildcards",
-                    scale=1,
-                    elem_id=make_element_id("wildcard-save-button"),
+                    label="Entries (one per line)",
+                    placeholder="Select a wildcard file on the left to view or edit its entries...",
                 )
 
         # Hidden scratch textboxes and button for communication with JS bits.

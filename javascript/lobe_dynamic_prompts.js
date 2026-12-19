@@ -1,4 +1,4 @@
-/* global gradioApp, get_uiCurrentTabContent, onUiUpdate, onUiLoaded */
+/* global gradioApp */
 // prettier-ignore
 const SDDP_HELP_TEXTS = {
   "sddp-disable-negative-prompt": "Don't use prompt magic on negative prompts.",
@@ -22,10 +22,12 @@ class SDDPTreeView {
    * @property {object} data The JSON object that represents the tree structure
    * @property {Element} node The DOM element to render the tree in
    */
-  constructor(data, node) {
+  constructor(data, node, emptyMessage = "No wildcards found.") {
     this.handlers = {};
     this.node = node;
     this.data = data;
+    this.selectedName = null;
+    this.emptyMessage = emptyMessage;
     this.render();
   }
 
@@ -35,6 +37,14 @@ class SDDPTreeView {
   render = () => {
     const container = this.node;
     container.innerHTML = "";
+    if (!this.data?.length) {
+      const empty = document.createElement("div");
+      empty.className = "sddp-tree-empty";
+      empty.textContent = this.emptyMessage;
+      container.appendChild(empty);
+      return;
+    }
+
     this.data.forEach((item) => container.appendChild(this.renderNode(item)));
     [...container.querySelectorAll(".tree-leaf-text,.tree-expando")].forEach(
       (node) => node.addEventListener("click", this.handleClickEvent),
@@ -46,17 +56,26 @@ class SDDPTreeView {
     const content = document.createElement("div");
     const text = document.createElement("div");
     const expando = document.createElement("div");
-    leaf.setAttribute("class", "tree-leaf");
-    content.setAttribute("class", "tree-leaf-content");
-    text.setAttribute("class", "tree-leaf-text");
     const { children, name, expanded } = item;
+    const isFolder = Boolean(children?.length);
+
+    leaf.setAttribute("class", "tree-leaf");
+    content.setAttribute(
+      "class",
+      `tree-leaf-content ${isFolder ? "is-folder" : "is-file"}${!isFolder && name && name === this.selectedName ? " is-selected" : ""}`,
+    );
+    text.setAttribute("class", "tree-leaf-text");
     text.textContent = name;
-    expando.setAttribute("class", `tree-expando ${expanded ? "expanded" : ""}`);
-    expando.textContent = expanded ? "-" : "+";
+    expando.setAttribute(
+      "class",
+      `tree-expando ${expanded ? "expanded" : ""}`.trim(),
+    );
+    expando.setAttribute("aria-expanded", String(Boolean(expanded)));
     content.appendChild(expando);
     content.appendChild(text);
     leaf.appendChild(content);
-    if (children?.length > 0) {
+
+    if (isFolder) {
       const childrenDiv = document.createElement("div");
       childrenDiv.setAttribute("class", "tree-child-leaves");
       children.forEach((child) => {
@@ -69,6 +88,9 @@ class SDDPTreeView {
     } else {
       expando.classList.add("hidden");
       content.setAttribute("data-item", JSON.stringify(item));
+      if (name) {
+        content.setAttribute("data-name", name);
+      }
     }
     return leaf;
   };
@@ -83,9 +105,15 @@ class SDDPTreeView {
         leaves.classList.contains("hidden"),
       );
     } else {
+      const data = JSON.parse(parent.getAttribute("data-item"));
+      this.selectedName = data?.name || null;
+      this.node
+        .querySelectorAll(".tree-leaf-content.is-selected")
+        .forEach((el) => el.classList.remove("is-selected"));
+      parent.classList.add("is-selected");
       this.emit("select", {
         target: event,
-        data: JSON.parse(parent.getAttribute("data-item")),
+        data,
       });
     }
   };
@@ -99,7 +127,11 @@ class SDDPTreeView {
    */
   setSubtreeVisibility(node, leaves, visible, skipEmit = false) {
     leaves.classList.toggle("hidden", !visible);
-    node.querySelector(".tree-expando").textContent = visible ? "+" : "-";
+    const expando = node.querySelector(".tree-expando");
+    if (expando) {
+      expando.classList.toggle("expanded", visible);
+      expando.setAttribute("aria-expanded", String(Boolean(visible)));
+    }
     if (skipEmit) {
       return;
     }
@@ -133,6 +165,7 @@ class SDDPTreeView {
 class SDDP_UI {
   constructor() {
     this.helpTextsConfigured = false;
+    this.copyHandlersConfigured = false;
     this.wildcardsLoaded = false;
     this.searchKeyConfigured = false;
     this.messageReadTimer = null;
@@ -144,6 +177,28 @@ class SDDP_UI {
   }
 
   configureHelpTexts() {
+    if (!this.copyHandlersConfigured) {
+      const root = gradioApp();
+      root.addEventListener("click", (event) => {
+        const target = event.target?.closest?.(".sddp-help-code");
+        if (!target) {
+          return;
+        }
+        const text = target.textContent?.trim();
+        if (!text || !navigator.clipboard?.writeText) {
+          return;
+        }
+        navigator.clipboard
+          .writeText(text)
+          .then(() => {
+            target.classList.add("is-copied");
+            window.setTimeout(() => target.classList.remove("is-copied"), 1200);
+          })
+          .catch(() => {});
+      });
+      this.copyHandlersConfigured = true;
+    }
+
     if (this.helpTextsConfigured) {
       return;
     }
@@ -202,6 +257,19 @@ class SDDP_UI {
     }
   }
 
+  updateCountBadge(filteredCount) {
+    const badge = gradioApp().querySelector("#sddp-wildcard-count");
+    if (!badge) {
+      return;
+    }
+    if (this.treeFilter) {
+      badge.textContent = `${filteredCount} / ${this.collectionCount} matches`;
+    } else {
+      const noun = this.collectionCount === 1 ? "wildcard" : "wildcards";
+      badge.textContent = `${this.collectionCount} ${noun}`;
+    }
+  }
+
   setupTree() {
     let { treeView } = this;
     const { treeContent: content, treeFilter: filter } = this;
@@ -210,14 +278,20 @@ class SDDP_UI {
       return;
     }
     const filteredContent = this.filterTreeContent(content, filter);
+    const emptyMessage = filter
+      ? "No wildcards match your search."
+      : "No wildcards yet. Copy a collection below or add .txt files to your wildcards folder.";
+    this.updateCountBadge(filteredContent.length);
+
     if (!this.treeView) {
       const treeDiv = gradioApp().querySelector("#sddp-wildcard-tree");
       if (treeDiv) {
-        treeView = new SDDPTreeView(filteredContent, treeDiv);
+        treeView = new SDDPTreeView(filteredContent, treeDiv, emptyMessage);
         treeView.on("select", this.onSelectNode.bind(this), null);
         this.treeView = treeView;
       }
     } else {
+      treeView.emptyMessage = emptyMessage;
       treeView.data = filteredContent;
       treeView.render();
     }
@@ -236,17 +310,21 @@ class SDDP_UI {
     const editor = gradioApp().querySelector(
       "#sddp-wildcard-file-editor textarea",
     );
-    const name = gradioApp().querySelector("#sddp-wildcard-file-name textarea");
+    const name = gradioApp().querySelector(
+      "#sddp-wildcard-file-name textarea, #sddp-wildcard-file-name input",
+    );
     const saveButton = gradioApp().querySelector("#sddp-wildcard-save-button");
     const { contents, wrapped_name: wrappedName, can_edit: canEdit } = message;
     editor.value = contents;
-    name.value = wrappedName;
+    if (name) {
+      name.value = wrappedName;
+      window.updateInput?.(name);
+    }
     editor.readOnly = !canEdit;
     saveButton.disabled = !canEdit;
 
     // See https://github.com/AUTOMATIC1111/stable-diffusion-webui/commit/38b7186e6e3a4dffc93225308b822f0dae43a47d
     window.updateInput?.(editor);
-    window.updateInput?.(name);
   }
 
   onWildcardManagerTabActivate() {
@@ -267,7 +345,9 @@ class SDDP_UI {
         this,
       );
       gradioApp()
-        .querySelector("#sddp-wildcard-search textarea")
+        .querySelector(
+          "#sddp-wildcard-search textarea, #sddp-wildcard-search input",
+        )
         ?.addEventListener("input", debouncedSearch);
       this.searchKeyConfigured = true;
     }
